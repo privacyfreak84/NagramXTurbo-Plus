@@ -232,4 +232,14 @@
     <string name="BlurAndGlass">التمويه والتأثير الزجاجي</string>
     <string name="BlurAndGlassAbout">متزامن مع إعدادات توفير الطاقة.</string>
     <string name="DisableComplexAnimations">تعطيل الرسوم المتحركة المعقدة</string>
+    <string name="FolderTabsOutline">إطار التبويب النشط</string>
+    <string name="FolderTabsCounter">إظهار عدادات غير المقروء</string>
+    <string name="FolderTabs">تبويبات المجلدات</string>
+    <string name="AvatarCorners">شكل الصور الرمزية</string>
+    <string name="AvatarCornersAlmostSquare">شبه مربع</string>
+    <string name="AvatarCornersRound">دائرة</string>
+    <string name="AvatarCornersRounded">مستدير</string>
+    <string name="AvatarCornersSquare">مربع</string>
+    <string name="SingleCornerRadius">الشكل نفسه للمنتديات</string>
+    <string name="SingleCornerRadiusAbout">تطبيق الاستدارة نفسها على الصور الرمزية للمنتديات والمجتمعات.</string>
 </resources>

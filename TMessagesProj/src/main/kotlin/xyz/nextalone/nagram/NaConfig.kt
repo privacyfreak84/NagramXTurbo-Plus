@@ -1558,9 +1558,33 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    val folderTabsOutline =
+        addConfig(
+            "FolderTabsOutline",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val folderTabsCounter =
+        addConfig(
+            "FolderTabsCounter",
+            ConfigItem.configTypeBool,
+            true
+        )
     val disableAvatarBlur =
         addConfig(
             "DisableAvatarBlur",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val avatarCorners =
+        addConfig(
+            "AvatarCorners",
+            ConfigItem.configTypeInt,
+            100
+        )
+    val singleCornerRadius =
+        addConfig(
+            "SingleCornerRadius",
             ConfigItem.configTypeBool,
             false
         )
