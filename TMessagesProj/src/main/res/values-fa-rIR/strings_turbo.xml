@@ -228,4 +228,14 @@
     <string name="BlurAndGlass">محو و شیشه‌ای</string>
     <string name="BlurAndGlassAbout">همگام با تنظیمات صرفه‌جویی در مصرف انرژی.</string>
     <string name="DisableComplexAnimations">غیرفعال کردن انیمیشن‌های پیچیده</string>
+    <string name="FolderTabsOutline">قاب زبانه فعال</string>
+    <string name="FolderTabsCounter">نمایش شمارنده‌های خوانده‌نشده</string>
+    <string name="FolderTabs">زبانه‌های پوشه</string>
+    <string name="AvatarCorners">شکل آواتار</string>
+    <string name="AvatarCornersAlmostSquare">تقریباً مربع</string>
+    <string name="AvatarCornersRound">دایره</string>
+    <string name="AvatarCornersRounded">گرد</string>
+    <string name="AvatarCornersSquare">مربع</string>
+    <string name="SingleCornerRadius">شکل یکسان برای انجمن‌ها</string>
+    <string name="SingleCornerRadiusAbout">همان گردی گوشه‌ها را به آواتار انجمن‌ها و جوامع نیز اعمال کن.</string>
 </resources>
