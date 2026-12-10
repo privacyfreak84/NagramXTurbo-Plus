@@ -385,9 +385,20 @@ abstract class TelegramStringsTask : DefaultTask() {
             baseFiles.addAll(forkFiles)
         }
 
+        // A regional asset (es_es, it_it) must also hold the strings of its base
+        // language: values-es-rES/ carries only the regional and fork strings, and
+        // the full translation lives in values-es/. Put the base files first, so
+        // the regional strings (later files) win where both define a name.
         for ((languageTag, files) in localizedFilesByTag) {
+            val language = languageTag.substringBefore('-')
+            val baseFiles = if (languageTag != language) {
+                localizedFilesByTag[language].orEmpty()
+            } else {
+                emptyList()
+            }
+
             addLocalization(
-                files = files,
+                files = baseFiles + files,
                 languageTag = languageTag
             )
         }
