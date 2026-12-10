@@ -113,7 +113,7 @@ object AlertUtil {
     @JvmOverloads
     @JvmStatic
     fun showProgress(ctx: Context, text: String = getString(R.string.Loading)): AlertDialog {
-        return AlertDialog.Builder(ctx, AlertDialog.ALERT_TYPE_MESSAGE).apply {
+        return AlertDialog.Builder(ctx, AlertDialog.ALERT_TYPE_MESSAGE, null).apply {
             setMessage(text)
         }.create()
     }

@@ -238,7 +238,6 @@ public class BookmarkManagerActivity extends BaseFragment {
         tabsContainer.setPadding(0, dp(7), 0, dp(7));
 
         tabsView = new ViewPagerFixed.TabsView(context, false, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE, resourceProvider);
-        tabsView.setIndicatorAnimation(320, CubicBezierInterpolator.EASE_OUT_QUINT);
         tabsView.tabMarginDp = (int) (FilterTabsView.TAB_PADDING_WIDTH / 2f);
         int tabsListPadding = Math.max(0, dp(23.5f - FilterTabsView.TAB_PADDING_WIDTH / 2f));
         tabsView.listView.setPadding(tabsListPadding, 0, tabsListPadding, 0);
@@ -302,7 +301,7 @@ public class BookmarkManagerActivity extends BaseFragment {
         contentLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         tabsViewPositionWatcher = new ViewPositionWatcher(contentLayout);
         tabsBackgroundDrawableFactory.setSourceRootView(tabsViewPositionWatcher, contentLayout);
-        actionBar.setDrawBlurBackground(contentLayout);
+        actionBar.setDrawBlurBackground((canvas, y, rect, paint) -> canvas.drawRect(rect, paint));
         fragmentView = contentLayout;
 
         viewPages = new ViewPage[2];
@@ -883,7 +882,7 @@ public class BookmarkManagerActivity extends BaseFragment {
                 contentLayout.invalidate();
                 actionBar.invalidate();
             } else {
-                contentLayout.invalidateBlur();
+                contentLayout.invalidate();
             }
             if (tabsContainer != null) {
                 tabsContainer.invalidate();
@@ -942,26 +941,6 @@ public class BookmarkManagerActivity extends BaseFragment {
                 }
             }
             super.dispatchDraw(canvas);
-        }
-
-        @Override
-        public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || tabsBackgroundSourceFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
-                canvas.drawRect(rectTmp, blurScrimPaint);
-                return;
-            }
-
-            final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
-            final int blurAlpha = isThemeLight ? 216 : ACTION_BAR_BLUR_ALPHA;
-            canvas.save();
-            canvas.translate(0, -y);
-            tabsBackgroundSourceFrosted.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
-            canvas.restore();
-
-            final int oldScrimAlpha = blurScrimPaint.getAlpha();
-            blurScrimPaint.setAlpha(blurAlpha);
-            canvas.drawRect(rectTmp, blurScrimPaint);
-            blurScrimPaint.setAlpha(oldScrimAlpha);
         }
 
         @Override

@@ -1,9 +1,22 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-plugins {
-    id 'com.android.application' apply false
+buildscript {
+    repositories {
+        mavenCentral()
+        google()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.5.2'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10"
+    }
+}
+repositories {
+    google()
 }
 
+// Shared defaults for every module of the single-application project. The upstream tree sets
+// these per variant through the build-logic conventions; we build one module, so they live here.
 subprojects {
     afterEvaluate {
         if (plugins.hasPlugin("com.android.library") || plugins.hasPlugin("com.android.application")) {
@@ -17,11 +30,14 @@ subprojects {
                     disable 'MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi'
                 }
 
+                // The fork sources use pattern matching in switch (Java 21); the upstream baseline is 17.
                 compileOptions {
                     sourceCompatibility = JavaVersion.VERSION_21
                     targetCompatibility = JavaVersion.VERSION_21
 
-                    if (!project.projectDir.absolutePath.contains('/TMessagesProj_Modules/media/')) {
+                    // Only the application module declares the desugaring library.
+                    if (plugins.hasPlugin("com.android.application")
+                            && !project.projectDir.absolutePath.contains('/TMessagesProj_Modules/media/')) {
                         coreLibraryDesugaringEnabled = true
                     }
                 }
@@ -33,7 +49,7 @@ subprojects {
                 }
 
                 defaultConfig {
-                    minSdk = 27
+                    minSdk = 23
                     targetSdk = 36
                 }
 
@@ -59,24 +75,4 @@ subprojects {
             }
         }
     }
-
-    if (project.projectDir.absolutePath.contains('/TMessagesProj_Modules/media/')) {
-        project.plugins.withId('com.android.library') {
-            project.android {
-                if (namespace == null) {
-                    def manifestFile = file("${project.projectDir}/src/main/AndroidManifest.xml")
-
-                    if (manifestFile.exists()) {
-                        def manifest = new groovy.xml.XmlSlurper().parse(manifestFile)
-                        def manifestPackage = manifest.@package.text()
-
-                        if (manifestPackage) {
-                            namespace manifestPackage
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
-

@@ -786,6 +786,10 @@ public class TurboSettingsActivity extends BaseNekoXSettingsActivity implements 
         if (!NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool()) {
             cellGroup.rows.remove(saveDeletedMessageInBotChatRow);
         }
+        if (!BlurAndGlassCell.isAvailable()) {
+            // the power saving settings hide both blur checkboxes on such a device: nothing for the row to switch
+            cellGroup.rows.remove(blurAndGlassRow);
+        }
         checkFontsRows();
         if (!BuildVars.TURBO_BASE) {
             checkUseDeletedIconRows();

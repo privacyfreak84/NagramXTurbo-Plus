@@ -87,17 +87,14 @@ abstract class GenerateLocalizationUtilsJavaTask : DefaultTask() {
                 java.appendLine()
                 java.appendLine("        switch (language) {")
 
-                val coveredLanguages = mutableSetOf<String>()
                 for (tag in languageTags) {
-                    val language = tag.substringBefore('-')
-                    if (!coveredLanguages.add(language)) {
-                        continue
+                    if (!tag.contains('-')) {
+                        java.append("            case \"")
+                        java.append(escapeJavaString(tag))
+                        java.append("\": return \"")
+                        java.append(getLocalizationAssetName(tag))
+                        java.appendLine("\";")
                     }
-                    java.append("            case \"")
-                    java.append(escapeJavaString(language))
-                    java.append("\": return \"")
-                    java.append(getLocalizationAssetName(tag))
-                    java.appendLine("\";")
                 }
 
                 java.appendLine("            default: return null;")

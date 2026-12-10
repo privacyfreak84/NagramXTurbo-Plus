@@ -1,7 +1,7 @@
 package xyz.nextalone.nagram.helper
 
+import org.telegram.messenger.voip.render.TextureViewRenderer
 import org.webrtc.RendererCommon
-import org.webrtc.TextureViewRenderer
 import xyz.nextalone.nagram.NaConfig
 
 object CallVideoFitHelper {
@@ -17,7 +17,6 @@ object CallVideoFitHelper {
         renderer.setScalingType(
             if (fullFrame) RendererCommon.ScalingType.SCALE_ASPECT_FIT else RendererCommon.ScalingType.SCALE_ASPECT_FILL
         )
-        renderer.setSnapFillSuppressed(fullFrame)
     }
 
     @JvmStatic

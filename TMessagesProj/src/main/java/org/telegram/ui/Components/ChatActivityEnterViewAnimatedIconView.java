@@ -2,6 +2,7 @@ package org.telegram.ui.Components;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.Nullable;
@@ -57,6 +58,13 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
             if (currentState == State.MENU) {
                 stopAnimation();
                 setImageResource(R.drawable.ic_ab_other);
+                // setImageResource swapped the drawable, and the colour filter set for the lottie glyphs does not
+                // carry over — without this the static menu glyph keeps the drawable's own colour
+                final ColorFilter colorFilter = getColorFilter();
+                final Drawable iconDrawable = getDrawable();
+                if (colorFilter != null && iconDrawable != null) {
+                    iconDrawable.mutate().setColorFilter(colorFilter);
+                }
             } else {
                 RLottieDrawable drawable = stateMap.get(getAnyState(currentState));
                 if (drawable == null) return;
