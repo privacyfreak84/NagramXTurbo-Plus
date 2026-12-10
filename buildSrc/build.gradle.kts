@@ -1,23 +1,6 @@
 plugins {
     `kotlin-dsl`
-}
-
-repositories {
-    google()
-    mavenCentral()
-    gradlePluginPortal()
-}
-
-dependencies {
-    implementation(gradleApi())
-    implementation("com.android.tools.build:gradle:9.3.1")
-    implementation("com.google.code.gson:gson:2.14.0")
-
-    implementation("com.squareup.moshi:moshi:1.15.0")
-    implementation("com.squareup.moshi:moshi-kotlin:1.15.0")
-    implementation("com.github.javaparser:javaparser-core:3.25.4")
-    implementation("com.squareup:kotlinpoet:1.15.0")
-    implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0")
+    // kotlin("jvm") version "2.1.0"
 }
 
 gradlePlugin {
@@ -30,5 +13,29 @@ gradlePlugin {
             id = "org.telegram.build-app-plugin"
             implementationClass = "org.telegram.plugin.TelegramBuildAppPlugin"
         }
+        register("schemeTests") {
+            id = "org.telegram.scheme-tests"
+            implementationClass = "org.telegram.schemetests.SchemeTestsPlugin"
+        }
     }
+}
+
+repositories {
+    google()
+    mavenCentral()
+    gradlePluginPortal()
+}
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    incremental = false
+}
+
+dependencies {
+    implementation(gradleApi())
+    implementation("com.android.tools.build:gradle:9.5.2")
+
+    implementation("com.squareup.moshi:moshi:1.15.0")
+    implementation("com.squareup.moshi:moshi-kotlin:1.15.0")
+    implementation("com.github.javaparser:javaparser-core:3.25.4")
+    implementation("com.squareup:kotlinpoet:1.15.0")
+    implementation("com.google.code.gson:gson:2.11.0")
 }

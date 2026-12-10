@@ -203,7 +203,7 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
         glassEngine.setRoot(container);
         glassEngine.addNoiseSuppressor(noiseSuppressor);
         glassEngine.addScrolledView(listView);
-        glassEngine.setPositionsMerger(new GlassPositionsMerger(Float.POSITIVE_INFINITY, dp(48)));
+        glassEngine.setPositionsMerger(new GlassPositionsMerger(GlassPositionsMerger.Distance.INFINITE, GlassPositionsMerger.Distance.px(dp(48))));
         glassEngine.setGlassInvalidationListener(new ContentGlassSourceUpdater(container, listView, noiseSuppressor));
         // the engine drives capture invalidation on scroll: this only keeps the downsampled
         // render nodes pixel-aligned with the content (sub-scroll offsets)

@@ -60,13 +60,15 @@ import java.util.ArrayList;
 /** Telegram UI adapter for the standalone Camera2 round-video session. */
 public final class InstantCameraView2 extends InstantCameraViewBase {
 
+    private RoundVideoSession.CameraFacing requestedFacing; // [CAMERA-FACING] chosen in the composer before the session exists
+
     private static final long MINIMUM_DURATION_MS = 800L;
     private static final float ZOOM_GESTURE_EFFORT = 1.5f;
     private static final int SWITCH_PREVIEW_BITMAP_SIZE = 180;
     private static final long UI_FRAME_FALLBACK_DELAY_NS = 70_000_000L;
     private static final long CAMERA_FLIP_MINIMUM_DURATION_MS = 580L;
 
-    private final InstantCameraView.Delegate delegate;
+    private final Delegate delegate;
     private final Theme.ResourcesProvider resourcesProvider;
     private final int currentAccount = UserConfig.selectedAccount;
     private final int recordingGuid;
@@ -149,7 +151,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
     public InstantCameraView2(
             Context context,
-            InstantCameraView.Delegate delegate,
+            Delegate delegate,
             Theme.ResourcesProvider resourcesProvider,
             boolean isNewDesign
     ) {
@@ -392,6 +394,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
         int cameraMode = NaConfig.INSTANCE.getCameraInVideoMessages().Int();
+        if (requestedFacing != null && cameraMode == 2) {
+            cameraMode = requestedFacing == RoundVideoSession.CameraFacing.FRONT ? 0 : 1;
+        }
+        requestedFacing = null;
         session = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
                 .setInitialFacing(cameraMode == 0 ? RoundVideoSession.CameraFacing.FRONT
@@ -402,6 +408,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
                 .setFrameRate(SharedSettings.roundVideoFrameRate.get())
                 .setCompositionEnabled(SharedSettings.roundVideoComposition.get())
+                .setAppendOnlyOutput(secretChat)
                 .setListener(sessionListener)
                 .setOutputListener(upload)
                 .setScreenFlashController(this::setScreenFlashEnabled)
@@ -418,8 +425,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             visibilityAnimator.removeAllListeners();
             visibilityAnimator.cancel();
         }
-        PipRoundVideoView pipRoundVideoView = PipRoundVideoView.getInstance();
-        if (pipRoundVideoView != null) pipRoundVideoView.showTemporary(!open);
+        MediaController.getInstance().setRoundPipHidden(open);
         if (open && !opened) {
             cameraContainer.setTranslationX(0f);
             animationTranslationY = fromPaused ? 0f : getMeasuredHeight() * 0.5f;
@@ -1008,10 +1014,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
     @Override
     public void setUseFrontCamera(boolean useFront) {
+        // [CAMERA-FACING] the composer picks the camera before the session exists; showCamera opens on it
+        requestedFacing = useFront ? RoundVideoSession.CameraFacing.FRONT : RoundVideoSession.CameraFacing.BACK;
         if (session == null || stateInfo == null || !stateInfo.canControlCamera()) {
             return;
         }
-        session.setCameraFacing(useFront ? RoundVideoSession.CameraFacing.FRONT : RoundVideoSession.CameraFacing.BACK);
+        session.setCameraFacing(requestedFacing);
     }
 
     private void toggleFlash() {

@@ -785,7 +785,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
             serializedData.cleanup();
 
             AndroidUtilities.runOnUIThread(() -> {
-                emojiPacksInfo.removeIf(emojiPackBase -> emojiPackBase instanceof EmojiPackInfo);
+                emojiPacksInfo.clear();
                 emojiPacksInfo.addAll(complete);
             });
         }

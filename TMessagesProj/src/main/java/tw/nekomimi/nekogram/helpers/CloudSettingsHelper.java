@@ -18,7 +18,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -477,9 +476,8 @@ public class CloudSettingsHelper {
             super.onInitializeAccessibilityNodeInfo(info);
             info.setClassName("android.widget.CheckBox");
             info.setCheckable(true);
-            AccessibilityNodeInfoCompat.wrap(info).setChecked(checkBox.isChecked()
-                    ? AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE
-                    : AccessibilityNodeInfoCompat.CHECKED_STATE_FALSE);
+            info.setCheckable(true);
+            info.setChecked(checkBox.isChecked());
             StringBuilder sb = new StringBuilder();
             sb.append(textView.getText());
             if (!TextUtils.isEmpty(valueTextView.getText())) {
