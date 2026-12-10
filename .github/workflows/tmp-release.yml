@@ -1,0 +1,46 @@
+name: Temp release
+on:
+  push:
+    branches:
+      - claude/elegant-hopper-26igck
+    paths:
+      - .github/workflows/tmp-release.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: "48483416918"
+          TAG: v13.4.6-plus-20261210
+          SHA: f8e1c3c7ed4417e915cfc538c2789402d9ad651d
+        run: |
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n Staging -D out
+          find out -type f
+          cat > notes.md <<'NOTES'
+          This release merges the latest upstream Nagram X Turbo dev changes. The base is now Telegram 13.4.6. The previous base was Telegram 13.2.2.
+
+          Upstream changes:
+          - The app uses the Telegram 13.3.0 to 13.4.6 code. This includes all new Telegram features and fixes in these versions.
+          - Upstream moved all Turbo features to the new Telegram base.
+
+          Merge conflicts:
+          - Upstream rebuilt its dev branch on the official Telegram history. The merge had conflicts in 9 files. We fixed all conflicts.
+          - The app does not use Google services. We removed Firebase, Google Play services, ML Kit, Crashlytics and Huawei services again. We also removed the Telegram app modules that need these services.
+          - All earlier fork changes stay in this release.
+
+          Fixes:
+          - Spanish (Spain) and Italian (Italy): the app shows all translated text again. Before, the new upstream build put only some of the strings in these languages, and the app showed most text in English.
+          - CI: we removed an old patch step for the media module. The new media module does not need it.
+
+          Other:
+          - The fork's stable key signs this release. You can install it over the previous release.
+
+          CI built this release from commit f8e1c3c. CI shows that the code compiles and packages, and that all language files are complete. Nobody tested the release on a device. This is a large update. Make a backup before you install it.
+          NOTES
+          APKS=$(find out -name '*.apk')
+          gh release create "$TAG" $APKS -R "$GITHUB_REPOSITORY" --target "$SHA" --title "NagramXTurbo-Plus $TAG" --notes-file notes.md
