@@ -83,6 +83,7 @@
     <string name="ForwardTextCopyNotice">سيتم إرسالها كنسخة منك، بدون علامة إعادة التوجيه</string>
     <string name="ForwardTextEmptyNotice">لا يمكن أن يكون نص الرسالة فارغًا</string>
     <string name="DeletedMessages">الرسائل المحذوفة</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">تنزيل الوسائط المحذوفة فوراً</string>
     <string name="SaveDeletedCategoryPrivateChats">المحادثات الخاصة</string>
     <string name="SaveDeletedCategoryPublicChannels">القنوات العامة</string>
     <string name="SaveDeletedCategoryPrivateChannels">القنوات الخاصة</string>
@@ -242,4 +243,13 @@
     <string name="AvatarCornersSquare">مربع</string>
     <string name="SingleCornerRadius">الشكل نفسه للمنتديات</string>
     <string name="SingleCornerRadiusAbout">تطبيق الاستدارة نفسها على الصور الرمزية للمنتديات والمجتمعات.</string>
+    <string name="ShowRecentOnlineStatus">إظهار حالة الاتصال الأخيرة</string>
+    <string name="NewsSettingsHeader">الأخبار</string>
+    <string name="MainTabsHideNews">إخفاء تبويب «الأخبار»</string>
+    <string name="NewsHideAds">إخفاء الإعلانات في الأخبار</string>
+    <string name="OnlineStatusMode">حالة الاتصال</string>
+    <string name="OnlineStatusModeOff">معطّل</string>
+    <string name="OnlineStatusModeOnline">المتصلون فقط</string>
+    <string name="OnlineStatusModeOnlineAndRecent">المتصلون + الأخيرون</string>
+    <string name="DisableFolderSwipeSwitching">تعطيل التمرير بين تبويبات المجلدات</string>
 </resources>

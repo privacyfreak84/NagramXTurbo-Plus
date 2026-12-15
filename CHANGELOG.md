@@ -4,6 +4,9 @@ Differences between Nagram X Turbo and [Nagram X](https://github.com/risin42/Nag
 
 ## Upstream
 
+Synced with Telegram 13.4.6. User-visible from upstream since 13.2.2:
+- The base is now the official Telegram 13.4.6 source — all upstream changes since 13.2.2 are included; the Turbo layer is carried over on the new base
+
 Synced with Telegram 13.2.2. User-visible from upstream since 13.2.1:
 - Calls: connection setup is faster and more reliable — call signaling data is delivered immediately instead of waiting for the UI queue
 - Round video messages (camera circles): recording pipeline reworked — more stable recording and playback
@@ -39,10 +42,14 @@ Synced with Telegram 13.0.3. User-visible from upstream since 13.0.2:
 - Bots: new type labels (Agent, Game, App, AI)
 
 ## Features
+- An "Online Status" setting (Turbo → Chat Settings, off by default): one selector picks no status dots, only the green online dots, or both the online and the colored recently-online dots in the chat list
 - An **Avatar corners** section in Turbo settings: a slider sets how much avatars are rounded across the app — 100% keeps the circle (default), 0% makes them square. A live preview and four presets (Circle, Rounded, Almost square, Square) sit right in the section
 - Forums and communities keep their own shape; the "Same shape for forums" toggle applies the slider to them too
 - A **Folder tabs** section in Turbo settings collects the tab options: titles/icons/icons with titles, an outline around the active tab, unread counters on/off and the "All chats" tab switch
 - The active tab keeps Telegram's filled pill; the outline is an extra toggle on top of it. Unread counters stay next to the label, and only in the icons-only mode do they become a small badge on the icon's corner without widening the tab
+- A "Disable swipe between folders" toggle (Turbo → Folder tabs, off by default) turns off swiping across the chat list to switch folders — tapping the tabs still switches as usual
+- A "Hide News Tab" toggle (Turbo → News, off by default) removes the News tab from the bottom bar — Chats opens first, and the News button inside channels stays available
+- A "Hide Ads in News" toggle right below it (off by default) removes the sponsored posts from the News feed
 - A "Hide pinned messages" toggle (Turbo → Chat Settings, off by default) removes the pinned messages bar at the top of the chat
 - A single "Disable complex animations" toggle (Turbo → Animations, enabled out of the box on low-performance devices) turns off the heavy per-frame effects — the profile avatar "droplet" effect, screen-open blur snapshots, fireworks and message loading skeletons
 - The "Blur and glass" row next to it mirrors Telegram's own blur/liquid-glass power-saving switches in both directions — change it here or in Power Saving, they stay in sync
@@ -70,6 +77,7 @@ Synced with Telegram 13.0.3. User-visible from upstream since 13.0.2:
 - One place for all Turbo settings: a dedicated Turbo section in the Nagram X settings — app icon picker, input bar (iOS), action button style, media viewer, forwarding, deleted messages and fonts now live together
 - Search fields follow the input field text size setting — chats list, in-chat search, settings, shared media, emoji and stickers; changes apply live
 - Deleted messages settings redesign: chat-type categories (private chats, channels, groups) as a two-column Text/Media checkbox list right in the settings instead of hidden popups; all categories are on by default when the feature is first enabled
+- Deleted messages now load right where they belong while scrolling a chat — no more gaps after opening the chat or jumping to a date; their media downloads gradually as you browse instead of only when it was already cached, and files of any type are kept now (not just photos and videos). A new toggle downloads deleted media immediately when a message is deleted
 - About screen with the project's own links: the Turbo channel, our GitHub repository, and the current build version; opens from the version menu too, with a logo header
 - Setting descriptions cleanup: removed subtitles that just repeated the setting name, and reworded two unclear ones (seamless video handoff, unlimited pinned chats)
 
@@ -155,6 +163,11 @@ Synced with Telegram 13.0.3. User-visible from upstream since 13.0.2:
 - Builds for `arm64-v8a` (64-bit) and `armeabi-v7a` (32-bit); in-app update auto-picks the matching APK by device arch
 
 ## Fixes
+- Fixed: round video messages failed to send right after recording — the upload rejected recordings from the app's own cache as internal files
+- Fixed: media downloads no longer stall when a datacenter's temporary addresses don't answer — the app falls back to the usual addresses, and the Download Speed Boost toggle now runs downloads at full parallel speed without the byte-budget cap
+- Fixed: regional translations are complete again (fully translated locales no longer fall back to the base language)
+- Fixed: custom emoji packs no longer disappear after a pack refresh
+- Fixed: voice recording stops reliably when the record button is released
 - Message menu: the separator and the bottom row of action buttons (reply/copy/forward) no longer detach from the popup — with a large font they could stay below the menu
 - Share sheet: the outline around the active folder tab is no longer cut off at the top and bottom
 - Folder tabs: with only a few folders the title, icon and counter sit centered in each tab, and the highlight stays inside the row and no longer jumps at the end of a tab switch
@@ -238,3 +251,5 @@ Synced with Telegram 13.0.3. User-visible from upstream since 13.0.2:
 - Chat list stays reliable on flaky connections: the app no longer floods the server during the chat list sync (which could make it reset the local cache), and after any reset the list picks loading back up by itself instead of silently stopping
 - Channels no longer get stuck on months-old messages with a header avatar that never loads: while the chat list loaded, a channel could mark its updates as received without asking the server for them, so new posts never arrived; opening such a chat now fetches the missed updates once
 - Deleted messages now come back next to the messages you are actually reading and load page by page as you scroll: opening a chat no longer fills it with months-old deleted posts, and deleted messages of your own are shown as before
+- Rich post headings look like in current Telegram again — the old serif headings are gone; sizes are unchanged and custom fonts still apply
+- Fixed: the stories loading spinner in the chat list now follows the avatar shape from the Avatar corners slider instead of always staying round, and the failed-upload outline around a story avatar matches the shape too

@@ -79,6 +79,7 @@
     <string name="ForwardTextCopyNotice">Verrà inviato come copia da te, senza etichetta di inoltro</string>
     <string name="ForwardTextEmptyNotice">Il testo del messaggio non può essere vuoto</string>
     <string name="DeletedMessages">Messaggi eliminati</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">Scarica subito i media eliminati</string>
     <string name="SaveDeletedCategoryPrivateChats">Chat private</string>
     <string name="SaveDeletedCategoryPublicChannels">Canali pubblici</string>
     <string name="SaveDeletedCategoryPrivateChannels">Canali privati</string>
@@ -238,4 +239,13 @@
     <string name="AvatarCornersSquare">Quadrato</string>
     <string name="SingleCornerRadius">Stessa forma per i forum</string>
     <string name="SingleCornerRadiusAbout">Applica lo stesso arrotondamento agli avatar di forum e community.</string>
+    <string name="ShowRecentOnlineStatus">Mostra Stato Online Recente</string>
+    <string name="NewsSettingsHeader">Notizie</string>
+    <string name="MainTabsHideNews">Nascondi scheda Notizie</string>
+    <string name="NewsHideAds">Nascondi annunci in Notizie</string>
+    <string name="OnlineStatusMode">Stato online</string>
+    <string name="OnlineStatusModeOff">Disattivata</string>
+    <string name="OnlineStatusModeOnline">Solo online</string>
+    <string name="OnlineStatusModeOnlineAndRecent">Online + recenti</string>
+    <string name="DisableFolderSwipeSwitching">Disattiva lo scorrimento tra le schede delle cartelle</string>
 </resources>

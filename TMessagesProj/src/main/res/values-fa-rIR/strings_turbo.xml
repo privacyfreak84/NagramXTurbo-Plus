@@ -79,6 +79,7 @@
     <string name="ForwardTextCopyNotice">به صورت کپی از طرف شما و بدون برچسب بازارسال ارسال خواهد شد</string>
     <string name="ForwardTextEmptyNotice">متن پیام نمی‌تواند خالی باشد</string>
     <string name="DeletedMessages">پیام‌های حذف‌شده</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">دانلود فوری رسانه حذف‌شده</string>
     <string name="SaveDeletedCategoryPrivateChats">گفتگوهای خصوصی</string>
     <string name="SaveDeletedCategoryPublicChannels">کانال‌های عمومی</string>
     <string name="SaveDeletedCategoryPrivateChannels">کانال‌های خصوصی</string>
@@ -238,4 +239,13 @@
     <string name="AvatarCornersSquare">مربع</string>
     <string name="SingleCornerRadius">شکل یکسان برای انجمن‌ها</string>
     <string name="SingleCornerRadiusAbout">همان گردی گوشه‌ها را به آواتار انجمن‌ها و جوامع نیز اعمال کن.</string>
+    <string name="ShowRecentOnlineStatus">نمایش وضعیت آنلاین اخیر</string>
+    <string name="NewsSettingsHeader">اخبار</string>
+    <string name="MainTabsHideNews">تب اخبار را مخفی کنید</string>
+    <string name="NewsHideAds">تبلیغات در اخبار را مخفی کنید</string>
+    <string name="OnlineStatusMode">وضعیت آنلاین</string>
+    <string name="OnlineStatusModeOff">خاموش</string>
+    <string name="OnlineStatusModeOnline">فقط آنلاین</string>
+    <string name="OnlineStatusModeOnlineAndRecent">آنلاین + اخیر</string>
+    <string name="DisableFolderSwipeSwitching">غیرفعال کردن کشیدن بین پوشه‌ها</string>
 </resources>

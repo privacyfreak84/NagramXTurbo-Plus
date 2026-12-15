@@ -79,6 +79,7 @@
     <string name="ForwardTextCopyNotice">전달 출처 없이 내 이름의 사본으로 전송됩니다</string>
     <string name="ForwardTextEmptyNotice">메시지 내용은 비워 둘 수 없습니다</string>
     <string name="DeletedMessages">삭제된 메시지</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">삭제된 미디어 즉시 다운로드</string>
     <string name="SaveDeletedCategoryPrivateChats">개인 대화</string>
     <string name="SaveDeletedCategoryPublicChannels">공개 채널</string>
     <string name="SaveDeletedCategoryPrivateChannels">비공개 채널</string>
@@ -238,4 +239,13 @@
     <string name="AvatarCornersSquare">사각형</string>
     <string name="SingleCornerRadius">포럼도 같은 모양</string>
     <string name="SingleCornerRadiusAbout">포럼 및 커뮤니티 아바타에도 같은 모서리 둥글기를 적용합니다.</string>
+    <string name="ShowRecentOnlineStatus">최근 온라인 상태 표시</string>
+    <string name="NewsSettingsHeader">뉴스</string>
+    <string name="MainTabsHideNews">뉴스 탭 숨기기</string>
+    <string name="NewsHideAds">뉴스 광고 숨기기</string>
+    <string name="OnlineStatusMode">온라인 상태</string>
+    <string name="OnlineStatusModeOff">꺼짐</string>
+    <string name="OnlineStatusModeOnline">온라인만</string>
+    <string name="OnlineStatusModeOnlineAndRecent">온라인 + 최근</string>
+    <string name="DisableFolderSwipeSwitching">폴더 탭 간 스와이프 비활성화</string>
 </resources>

@@ -27,12 +27,14 @@ abstract class TelegramStringsTask : DefaultTask() {
     companion object {
         private val GENERATED_EXCLUSIONS = setOf(
             "AppName",
-            "AppNameBeta"
+            "AppNameBeta",
+            "NagramX"
         )
 
         private val STABLE_IDS_EXCLUSIONS = setOf(
             "AppName",
-            "AppNameBeta"
+            "AppNameBeta",
+            "NagramX"
         )
 
         private const val STRING_RESOURCE_ID_BASE = 0x7F0FFFFE
@@ -385,20 +387,24 @@ abstract class TelegramStringsTask : DefaultTask() {
             baseFiles.addAll(forkFiles)
         }
 
-        // A regional asset (es_es, it_it) must also hold the strings of its base
-        // language: values-es-rES/ carries only the regional and fork strings, and
-        // the full translation lives in values-es/. Put the base files first, so
-        // the regional strings (later files) win where both define a name.
+        // A regional tag is not a complete translation: values-<lang>-rXX/ carries
+        // only the strings that differ from the language (17 rows upstream), so the
+        // regional asset must see the base values-<lang>/ first and overlay the
+        // region on top — the same union dev has always built. Without it the
+        // regional bin drops to a few hundred entries and the app falls back to
+        // English for everything the region does not carry.
         for ((languageTag, files) in localizedFilesByTag) {
-            val language = languageTag.substringBefore('-')
-            val baseFiles = if (languageTag != language) {
-                localizedFilesByTag[language].orEmpty()
+            val baseTag = languageTag.substringBefore('-')
+            val merged = if (languageTag != baseTag && baseTag in localizedFilesByTag) {
+                ArrayList<File>(localizedFilesByTag.getValue(baseTag)).apply {
+                    addAll(files)
+                }
             } else {
-                emptyList()
+                files
             }
 
             addLocalization(
-                files = baseFiles + files,
+                files = merged,
                 languageTag = languageTag
             )
         }
