@@ -19,8 +19,8 @@ jobs:
           TAG: v13.4.6-plus-20261215
           SHA: 82c7856d8505be5ce1f9e25566ab03c2e30c063d
         run: |
-          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n Staging-arm64-v8a -D out
-          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n Staging-armeabi-v7a -D out
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n Staging-arm64-v8a -D out/arm64
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n Staging-armeabi-v7a -D out/armv7
           find out -type f
           cat > notes.md <<'NOTES'
           This release merges 31 new commits from the upstream Nagram X Turbo dev branch. The base stays at Telegram 13.4.6.
