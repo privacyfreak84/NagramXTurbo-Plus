@@ -1,0 +1,53 @@
+name: Temp release
+on:
+  push:
+    branches:
+      - claude/elegant-hopper-jwwq7w
+    paths:
+      - .github/workflows/tmp-release.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: "49462456507"
+          TAG: v13.4.6-plus-20261215
+          SHA: 82c7856d8505be5ce1f9e25566ab03c2e30c063d
+        run: |
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n Staging-arm64-v8a -D out
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n Staging-armeabi-v7a -D out
+          find out -type f
+          cat > notes.md <<'NOTES'
+          This release merges 31 new commits from the upstream Nagram X Turbo dev branch. The base stays at Telegram 13.4.6.
+
+          New features:
+          - News tab: you can hide the News tab and its ads. The News settings and the online status settings are now in the Turbo section.
+          - Chat list: you can stop the swipe between folders.
+          - Saved deleted history: you can download media when it arrives or only when you open it.
+          - Online status: the "recent online" status has its own toggle.
+          - Stories: the loading spinner follows the avatar shape.
+
+          Fixes:
+          - Round video messages upload correctly again.
+          - The News tab toggle works without a restart.
+          - Rich post headings use the current Telegram typeface again.
+          - The app tries other addresses when a temporary datacenter address does not work.
+
+          Merge conflicts:
+          - The merge had conflicts in 5 files. We fixed all conflicts.
+          - The app does not use Google services. We kept the Android Auto file removed.
+          - The fork's stable signing key stays in the new CI build.
+          - All earlier fork changes stay in this release.
+
+          Other:
+          - The fork's stable key signs this release. You can install it over the previous release.
+
+          CI built this release from commit 82c7856. CI shows that the code compiles and packages, and that all language files are complete. Nobody tested the release on a device.
+          NOTES
+          APKS=$(find out -name '*.apk')
+          gh release create "$TAG" $APKS -R "$GITHUB_REPOSITORY" --target "$SHA" --title "NagramXTurbo-Plus $TAG" --notes-file notes.md
