@@ -79,6 +79,7 @@
     <string name="ForwardTextCopyNotice">転送元を表示せず、あなたからのコピーとして送信されます</string>
     <string name="ForwardTextEmptyNotice">メッセージテキストを空にすることはできません</string>
     <string name="DeletedMessages">削除されたメッセージ</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">削除されたメディアをすぐにダウンロード</string>
     <string name="SaveDeletedCategoryPrivateChats">プライベートチャット</string>
     <string name="SaveDeletedCategoryPublicChannels">公開チャンネル</string>
     <string name="SaveDeletedCategoryPrivateChannels">非公開チャンネル</string>
@@ -238,4 +239,13 @@
     <string name="AvatarCornersSquare">四角</string>
     <string name="SingleCornerRadius">フォーラムも同じ形</string>
     <string name="SingleCornerRadiusAbout">フォーラムとコミュニティのアバターにも同じ角丸を適用します。</string>
+    <string name="ShowRecentOnlineStatus">最近のオンライン状態を表示</string>
+    <string name="NewsSettingsHeader">ニュース</string>
+    <string name="MainTabsHideNews">ニュースタブを非表示</string>
+    <string name="NewsHideAds">ニュースの広告を非表示</string>
+    <string name="OnlineStatusMode">オンライン状態</string>
+    <string name="OnlineStatusModeOff">オフ</string>
+    <string name="OnlineStatusModeOnline">オンラインのみ</string>
+    <string name="OnlineStatusModeOnlineAndRecent">オンライン + 最近</string>
+    <string name="DisableFolderSwipeSwitching">フォルダータブ間のスワイプを無効にする</string>
 </resources>

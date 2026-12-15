@@ -79,6 +79,7 @@
     <string name="ForwardTextCopyNotice">將以副本形式由您發送，不含轉傳標籤</string>
     <string name="ForwardTextEmptyNotice">訊息文字不能為空</string>
     <string name="DeletedMessages">已刪除的訊息</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">立即下載已刪除的媒體</string>
     <string name="SaveDeletedCategoryPrivateChats">私人對話</string>
     <string name="SaveDeletedCategoryPublicChannels">公開頻道</string>
     <string name="SaveDeletedCategoryPrivateChannels">私人頻道</string>
@@ -238,4 +239,13 @@
     <string name="AvatarCornersSquare">方形</string>
     <string name="SingleCornerRadius">論壇頭像同樣處理</string>
     <string name="SingleCornerRadiusAbout">對論壇和社群頭像套用相同的圓角。</string>
+    <string name="ShowRecentOnlineStatus">顯示使用者最近線上狀態</string>
+    <string name="NewsSettingsHeader">新聞</string>
+    <string name="MainTabsHideNews">隱藏新聞標籤頁</string>
+    <string name="NewsHideAds">隱藏新聞中的廣告</string>
+    <string name="OnlineStatusMode">線上狀態</string>
+    <string name="OnlineStatusModeOff">關閉</string>
+    <string name="OnlineStatusModeOnline">僅線上</string>
+    <string name="OnlineStatusModeOnlineAndRecent">線上 + 最近</string>
+    <string name="DisableFolderSwipeSwitching">禁用資料夾分頁之間滑動</string>
 </resources>

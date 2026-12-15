@@ -79,6 +79,7 @@
     <string name="ForwardTextCopyNotice">Sẽ được gửi dưới dạng bản sao từ bạn, không có nhãn chuyển tiếp</string>
     <string name="ForwardTextEmptyNotice">Văn bản tin nhắn không được để trống</string>
     <string name="DeletedMessages">Tin nhắn đã xóa</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">Tải xuống phương tiện đã xóa ngay lập tức</string>
     <string name="SaveDeletedCategoryPrivateChats">Trò chuyện cá nhân</string>
     <string name="SaveDeletedCategoryPublicChannels">Kênh công khai</string>
     <string name="SaveDeletedCategoryPrivateChannels">Kênh riêng tư</string>
@@ -238,4 +239,13 @@
     <string name="AvatarCornersSquare">Vuông</string>
     <string name="SingleCornerRadius">Cùng hình dạng cho diễn đàn</string>
     <string name="SingleCornerRadiusAbout">Áp dụng cùng độ bo góc cho ảnh đại diện của diễn đàn và cộng đồng.</string>
+    <string name="ShowRecentOnlineStatus">Hiển thị trạng thái trực tuyến gần đây của người dùng</string>
+    <string name="NewsSettingsHeader">Tin tức</string>
+    <string name="MainTabsHideNews">Ẩn thẻ Tin tức</string>
+    <string name="NewsHideAds">Ẩn quảng cáo trong Tin tức</string>
+    <string name="OnlineStatusMode">Trạng thái trực tuyến</string>
+    <string name="OnlineStatusModeOff">Tắt</string>
+    <string name="OnlineStatusModeOnline">Chỉ trực tuyến</string>
+    <string name="OnlineStatusModeOnlineAndRecent">Trực tuyến + gần đây</string>
+    <string name="DisableFolderSwipeSwitching">Tắt vuốt giữa các tab thư mục</string>
 </resources>

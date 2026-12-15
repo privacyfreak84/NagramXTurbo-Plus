@@ -158,6 +158,7 @@
     <string name="ForwardTextCopyNotice">Will be sent as a copy from you, without a forward label</string>
     <string name="ForwardTextEmptyNotice">Message text can\'t be empty</string>
     <string name="DeletedMessages">Deleted Messages</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">Download Deleted Media Immediately</string>
     <string name="SaveDeletedCategoryPrivateChats">Private Chats</string>
     <string name="SaveDeletedCategoryPublicChannels">Public Channels</string>
     <string name="SaveDeletedCategoryPrivateChannels">Private Channels</string>
@@ -260,4 +261,13 @@
     <string name="AvatarCornersRounded">Rounded</string>
     <string name="AvatarCornersAlmostSquare">Almost square</string>
     <string name="AvatarCornersSquare">Square</string>
+    <string name="ShowRecentOnlineStatus">Show Recent Online Status</string>
+    <string name="NewsSettingsHeader">News</string>
+    <string name="MainTabsHideNews">Hide News Tab</string>
+    <string name="NewsHideAds">Hide Ads in News</string>
+    <string name="OnlineStatusMode">Online Status</string>
+    <string name="OnlineStatusModeOff">Off</string>
+    <string name="OnlineStatusModeOnline">Online only</string>
+    <string name="OnlineStatusModeOnlineAndRecent">Online + recent</string>
+    <string name="DisableFolderSwipeSwitching">Disable swipe between folders</string>
 </resources>

@@ -28,6 +28,9 @@ object NaConfig {
     const val FORWARD_PROTECTED_ASK = 0
     const val FORWARD_PROTECTED_ALWAYS = 1
     const val FORWARD_PROTECTED_NEVER = 2
+    const val ONLINE_STATUS_MODE_OFF = 0
+    const val ONLINE_STATUS_MODE_ONLINE = 1
+    const val ONLINE_STATUS_MODE_ONLINE_AND_RECENT = 2
 
     @Volatile
     private var initialized = false
@@ -338,6 +341,18 @@ object NaConfig {
             "ShowOnlineStatus",
             ConfigItem.configTypeBool,
             false
+        )
+    val showRecentOnlineStatus =
+        addConfig(
+            "ShowRecentOnlineStatus",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val onlineStatusMode =
+        addConfig(
+            "OnlineStatusMode",
+            ConfigItem.configTypeInt,
+            ONLINE_STATUS_MODE_OFF
         )
     val showFullAbout =
         addConfig(
@@ -777,6 +792,30 @@ object NaConfig {
             "CustomDeletedMark",
             ConfigItem.configTypeString,
             ""
+        )
+    val saveMediaOnWiFiLimit =
+        addConfig(
+            "SaveMediaOnWiFiLimit",
+            ConfigItem.configTypeLong,
+            64L * 1024L * 1024L
+        )
+    val saveMediaOnCellularDataLimit =
+        addConfig(
+            "SaveMediaOnCellularDataLimit",
+            ConfigItem.configTypeLong,
+            16L * 1024L * 1024L
+        )
+    val attachmentFolderSizeLimitPreset =
+        addConfig(
+            "AttachmentFolderSizeLimitPreset",
+            ConfigItem.configTypeInt,
+            3
+        )
+    val enableSaveDeletedMediaEagerDownload =
+        addConfig(
+            "EnableSaveDeletedMediaEagerDownload",
+            ConfigItem.configTypeBool,
+            false
         )
     val hidePremiumSection =
         addConfig(
@@ -1570,6 +1609,12 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
+    val disableFolderSwipeSwitching =
+        addConfig(
+            "DisableFolderSwipeSwitching",
+            ConfigItem.configTypeBool,
+            false
+        )
     val disableAvatarBlur =
         addConfig(
             "DisableAvatarBlur",
@@ -1657,6 +1702,18 @@ object NaConfig {
     val mainTabsHideContacts =
         addConfig(
             "MainTabsHideContacts",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val mainTabsHideNews =
+        addConfig(
+            "MainTabsHideNews",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val newsHideAds =
+        addConfig(
+            "NewsHideAds",
             ConfigItem.configTypeBool,
             false
         )
@@ -1835,6 +1892,12 @@ object NaConfig {
             mediaAutoRotateMode.setConfigInt(if (legacyForce) MEDIA_AUTO_ROTATE_GYRO else MEDIA_AUTO_ROTATE_OFF)
             getPreferences().edit { remove("ForceMediaAutoRotate") }
         }
+        if (!getPreferences().contains(onlineStatusMode.key)) {
+            val mode = if (showOnlineStatus.Bool()) ONLINE_STATUS_MODE_ONLINE_AND_RECENT else ONLINE_STATUS_MODE_OFF
+            onlineStatusMode.setConfigInt(mode)
+            showOnlineStatus.setConfigBool(mode != ONLINE_STATUS_MODE_OFF)
+            showRecentOnlineStatus.setConfigBool(mode == ONLINE_STATUS_MODE_ONLINE_AND_RECENT)
+        }
         if (!getPreferences().contains(actionButtonStyle.key)) {
             val legacyWhiteSend = getPreferences().getBoolean("WhiteSendButton", false)
             actionButtonStyle.setConfigInt(if (legacyWhiteSend) 2 else 0)
@@ -1850,6 +1913,9 @@ object NaConfig {
         }
         if (mediaAutoRotateMode.Int() !in MEDIA_AUTO_ROTATE_OFF..MEDIA_AUTO_ROTATE_GYRO) {
             mediaAutoRotateMode.setConfigInt(MEDIA_AUTO_ROTATE_OFF)
+        }
+        if (onlineStatusMode.Int() !in ONLINE_STATUS_MODE_OFF..ONLINE_STATUS_MODE_ONLINE_AND_RECENT) {
+            onlineStatusMode.setConfigInt(ONLINE_STATUS_MODE_OFF)
         }
         if (callVideoFitMode.Int() !in CALL_VIDEO_FIT_FILL..CALL_VIDEO_FIT_FULL_FRAME) {
             callVideoFitMode.setConfigInt(CALL_VIDEO_FIT_FULL_FRAME)

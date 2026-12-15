@@ -1,7 +1,5 @@
 package tw.nekomimi.nekogram.helpers;
 
-import org.telegram.ui.MainTabsActivity;
-
 import xyz.nextalone.nagram.NaConfig;
 
 public final class MainTabsHelper {
@@ -35,6 +33,10 @@ public final class MainTabsHelper {
         return NaConfig.INSTANCE.getMainTabsHideContacts().Bool();
     }
 
+    public static boolean isNewsTabHidden() {
+        return NaConfig.INSTANCE.getMainTabsHideNews().Bool();
+    }
+
     public static int getChatsPosition() {
         return 0;
     }
@@ -43,19 +45,25 @@ public final class MainTabsHelper {
         return 1;
     }
 
-    public static int getCallsOrSettingsPosition() {
-        return isContactsTabHidden() ? 1 : 2;
+    /**
+     * Page order is [News | Chats, Contacts, CallsOrSettings, Profile] without News and
+     * [News, Chats, CallsOrSettings, Profile] with it; hiding Contacts drops its page only
+     * when there is no News page to take the slot instead. Positions must account for the
+     * News page, or Chats and CallsOrSettings collide on the same page.
+     */
+    public static int getCallsOrSettingsPosition(boolean newsTabShown) {
+        return newsTabShown || !isContactsTabHidden() ? 2 : 1;
     }
 
-    public static int getProfilePosition() {
-        return isContactsTabHidden() ? 2 : 3;
+    public static int getProfilePosition(boolean newsTabShown) {
+        return getCallsOrSettingsPosition(newsTabShown) + 1;
     }
 
-    public static int getFragmentsCount() {
-        return isContactsTabHidden() ? 3 : MainTabsActivity.TABS_COUNT;
+    public static int getFragmentsCount(boolean newsTabShown) {
+        return getProfilePosition(newsTabShown) + 1;
     }
 
-    public static int getTabsViewWidth() {
-        return TAB_WIDTH * getFragmentsCount() + (getMainTabsMargin() + TAB_PADDING) * 2;
+    public static int getTabsViewWidth(boolean newsTabShown) {
+        return TAB_WIDTH * getFragmentsCount(newsTabShown) + (getMainTabsMargin() + TAB_PADDING) * 2;
     }
 }

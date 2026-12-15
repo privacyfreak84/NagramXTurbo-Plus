@@ -79,6 +79,7 @@
     <string name="ForwardTextCopyNotice">将以您的名义作为副本发送，不带转发标记</string>
     <string name="ForwardTextEmptyNotice">消息文本不能为空</string>
     <string name="DeletedMessages">已删除消息</string>
+    <string name="EnableSaveDeletedMediaEagerDownload">立即下载已删除的媒体</string>
     <string name="SaveDeletedCategoryPrivateChats">私聊</string>
     <string name="SaveDeletedCategoryPublicChannels">公开频道</string>
     <string name="SaveDeletedCategoryPrivateChannels">私密频道</string>
@@ -238,4 +239,13 @@
     <string name="AvatarCornersSquare">方形</string>
     <string name="SingleCornerRadius">论坛头像同样处理</string>
     <string name="SingleCornerRadiusAbout">对论坛和社区头像应用相同的圆角。</string>
+    <string name="ShowRecentOnlineStatus">显示用户最近在线状态</string>
+    <string name="NewsSettingsHeader">新闻</string>
+    <string name="MainTabsHideNews">隐藏新闻标签页</string>
+    <string name="NewsHideAds">隐藏新闻中的广告</string>
+    <string name="OnlineStatusMode">在线状态</string>
+    <string name="OnlineStatusModeOff">关闭</string>
+    <string name="OnlineStatusModeOnline">仅在线</string>
+    <string name="OnlineStatusModeOnlineAndRecent">在线 + 最近</string>
+    <string name="DisableFolderSwipeSwitching">禁用分组标签间滑动</string>
 </resources>
