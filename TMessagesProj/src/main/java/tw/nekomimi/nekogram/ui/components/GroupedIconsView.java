@@ -142,6 +142,9 @@ public class GroupedIconsView extends FrameLayout {
         imageView.setLayoutParams(params);
 
         linearLayout.addView(imageView);
+        if (config.shortPressOptionId == OPTION_MARK_BELOW_UNREAD) {
+            imageView.setContentDescription(context.getString(R.string.MarkMessagesBelowUnread));
+        }
 
         if (config.isEnabled) {
             imageView.setOnClickListener(v1 -> chatActivity.processSelectedOption(config.shortPressOptionId));
