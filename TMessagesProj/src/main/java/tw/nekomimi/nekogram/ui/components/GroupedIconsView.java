@@ -43,6 +43,7 @@ public class GroupedIconsView extends FrameLayout {
 
     private final Context context;
     private final ChatActivity chatActivity;
+    private final boolean localUnreadMarkerAtSelection;
     public LinearLayout linearLayout;
 
     public GroupedIconsView(Context context, ChatActivity chatActivity, MessageObject messageObject,
