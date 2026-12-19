@@ -38872,6 +38872,9 @@ public class ChatActivity extends BaseFragment implements
 
     public void setSavedDialog(long savedDialogId) {
         threadMessageId = savedDialogId;
+        if (dialog_id_Long != 0) {
+            refreshLocalUnreadMarker(false);
+        }
     }
 
     private MessageObject quickReplyMessage;
