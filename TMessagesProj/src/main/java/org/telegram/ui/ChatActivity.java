@@ -38907,6 +38907,9 @@ public class ChatActivity extends BaseFragment implements
         threadMaxOutboxReadId = maxOutboxReadId;
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = threadMessageObject.getId();
+        if (dialog_id_Long != 0) {
+            refreshLocalUnreadMarker(false);
+        }
         replyOriginalMessageId = originalMessage;
         replyOriginalChat = originalChat;
         isTopic = forumTopic != null;
