@@ -1597,6 +1597,12 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    val localUnreadMarkerEnabled =
+        addConfig(
+            "LocalUnreadMarkerEnabled",
+            ConfigItem.configTypeBool,
+            true
+        )
     val folderTabsOutline =
         addConfig(
             "FolderTabsOutline",

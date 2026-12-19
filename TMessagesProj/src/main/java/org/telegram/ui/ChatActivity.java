@@ -1145,6 +1145,8 @@ public class ChatActivity extends BaseFragment implements
     private int first_unread_id;
     private boolean loadingForward;
     private MessageObject unreadMessageObject;
+    private int localUnreadMarkerMessageId;
+    private MessageObject localUnreadMarkerObject;
     private MessageObject scrollToMessage;
     public int highlightMessageId = Integer.MAX_VALUE;
     public boolean showNoQuoteAlert;
@@ -3227,6 +3229,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         dialog_id_Long = dialog_id;
+        refreshLocalUnreadMarker(true);
 
         transitionAnimationGlobalIndex = NotificationCenter.getGlobalInstance().setAnimationInProgress(transitionAnimationGlobalIndex, new int[0]);
 
@@ -17681,6 +17684,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         messages.clear();
+        localUnreadMarkerObject = null;
         messagesByDays.clear();
         messagesByDaysSorted.clear();
         waitingForLoad.clear();
@@ -23135,6 +23139,115 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private String getLocalUnreadMarkerPreferenceKey() {
+        return "turbo_local_unread_" + dialog_id + "_" + threadMessageId;
+    }
+
+    private boolean canUseLocalUnreadMarker() {
+        return dialog_id != 0 && currentEncryptedChat == null && !isInScheduleMode()
+                && chatMode != MODE_SAVED && !isQuickRepliesOrWelcomeMessagesMode();
+    }
+
+    private boolean isLocalUnreadMarkerFeatureEnabled() {
+        return NaConfig.INSTANCE.getLocalUnreadMarkerEnabled().Bool() && canUseLocalUnreadMarker();
+    }
+
+    private void removeLocalUnreadMarkerView() {
+        if (localUnreadMarkerObject != null) {
+            int index = messages.indexOf(localUnreadMarkerObject);
+            if (index >= 0) {
+                messages.remove(index);
+            }
+            localUnreadMarkerObject = null;
+        }
+    }
+
+    private boolean insertLocalUnreadMarkerView() {
+        if (localUnreadMarkerObject != null) {
+            if (messages.contains(localUnreadMarkerObject)) {
+                return false;
+            }
+            localUnreadMarkerObject = null;
+        }
+        if (!isLocalUnreadMarkerFeatureEnabled() || localUnreadMarkerMessageId <= 0
+                || chatAdapter != null && chatAdapter.isFiltered) {
+            return false;
+        }
+
+        for (int i = 0; i < messages.size(); i++) {
+            MessageObject message = messages.get(i);
+            if (message != null && message.contentType != 2 && message.getId() == localUnreadMarkerMessageId) {
+                TLRPC.Message markerMessage = new TLRPC.TL_message();
+                markerMessage.message = "";
+                markerMessage.id = 0;
+                MessageObject marker = new MessageObject(currentAccount, markerMessage, false, false);
+                marker.type = MessageObject.TYPE_LOADING;
+                marker.contentType = 2;
+                marker.stableId = lastStableId++;
+                // Messages are stored newest-first. Insert before the anchor so the divider
+                // appears visually below it, on the newer-message side.
+                messages.add(i, marker);
+                localUnreadMarkerObject = marker;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void refreshLocalUnreadMarker(boolean restorePosition) {
+        removeLocalUnreadMarkerView();
+        if (!canUseLocalUnreadMarker()) {
+            localUnreadMarkerMessageId = 0;
+            return;
+        }
+        localUnreadMarkerMessageId = MessagesController.getNotificationsSettings(currentAccount)
+                .getInt(getLocalUnreadMarkerPreferenceKey(), 0);
+        if (restorePosition && isLocalUnreadMarkerFeatureEnabled()
+                && localUnreadMarkerMessageId > 0 && startLoadFromMessageId == 0) {
+            startLoadFromMessageId = localUnreadMarkerMessageId;
+        }
+    }
+
+    public boolean isLocalUnreadMarkerForMessage(int messageId) {
+        return messageId > 0 && localUnreadMarkerMessageId == messageId;
+    }
+
+    private void toggleLocalUnreadMarker() {
+        MessageObject target = selectedObject;
+        if (!isLocalUnreadMarkerFeatureEnabled() || target == null || target.messageOwner == null
+                || target.getId() <= 0 || target.isEphemeral()) {
+            return;
+        }
+
+        int messageId = target.getId();
+        removeLocalUnreadMarkerView();
+        if (localUnreadMarkerMessageId == messageId) {
+            MessagesController.getNotificationsSettings(currentAccount).edit()
+                    .remove(getLocalUnreadMarkerPreferenceKey()).apply();
+            localUnreadMarkerMessageId = 0;
+        } else {
+            localUnreadMarkerMessageId = messageId;
+            MessagesController.getNotificationsSettings(currentAccount).edit()
+                    .putInt(getLocalUnreadMarkerPreferenceKey(), messageId).apply();
+            insertLocalUnreadMarkerView();
+        }
+
+        if (chatAdapter != null && !chatAdapter.isFiltered) {
+            chatAdapter.updateRowsSafe();
+            chatAdapter.notifyDataSetChanged(false);
+        }
+        if (chatListView != null) {
+            chatListView.invalidate();
+        }
+        if (BulletinFactory.canShowBulletin(this)) {
+            BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.contact_check,
+                    getString(localUnreadMarkerMessageId == 0
+                            ? R.string.LocalUnreadMarkerCleared : R.string.LocalUnreadMarkerSet)
+            ).show();
+        }
+    }
+
     private void removeUnreadPlane(boolean scrollToEnd) {
         if (unreadMessageObject != null) {
             if (scrollToEnd) {
@@ -24068,6 +24181,14 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         checkGroupMessagesOrder();
+        if (localUnreadMarkerMessageId > 0 && localUnreadMarkerObject == null) {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (insertLocalUnreadMarkerView() && chatAdapter != null && !chatAdapter.isFiltered) {
+                    chatAdapter.updateRowsSafe();
+                    chatAdapter.notifyDataSetChanged(false);
+                }
+            });
+        }
         if (!BuildVars.TURBO_BASE && AyuHistoryHook.isHistoryPage(ayuHistoryPage)) {
             count = Math.max(count, messArr.size());
             if (AyuHistoryHook.pageHasMoreOlder(ayuHistoryPage)) {
@@ -32948,6 +33069,15 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (localUnreadMarkerMessageId > 0 || localUnreadMarkerObject != null) {
+            if (isLocalUnreadMarkerFeatureEnabled()) {
+                insertLocalUnreadMarkerView();
+            }
+            if (chatAdapter != null && !chatAdapter.isFiltered) {
+                chatAdapter.updateRowsSafe();
+                chatAdapter.notifyDataSetChanged(false);
+            }
+        }
         cachedIsGestureNavigation = AndroidUtil.isGestureNavigation(getContext());
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
@@ -35481,8 +35611,12 @@ public class ChatActivity extends BaseFragment implements
                     popupLayout.addView(layout);
                 }
 
-                if (GroupedIconsView.useGroupedIcons()) {
-                    var groupedIconsView = new GroupedIconsView(getContext(), ChatActivity.this, selectedObject, this.lastMessageMenuStatus.allowReply, this.lastMessageMenuStatus.allowReplyPm, this.lastMessageMenuStatus.allowEdit, this.lastMessageMenuStatus.allowDelete, this.lastMessageMenuStatus.allowForward, this.lastMessageMenuStatus.allowCopy, this.lastMessageMenuStatus.allowCopyPhoto, this.lastMessageMenuStatus.allowCopyLink, this.lastMessageMenuStatus.allowCopyLinkPm);
+                boolean showGroupedActions = GroupedIconsView.useGroupedIcons();
+                boolean showLocalUnreadMarker = isLocalUnreadMarkerFeatureEnabled()
+                        && selectedObject != null && selectedObject.messageOwner != null
+                        && selectedObject.getId() > 0 && !selectedObject.isEphemeral();
+                if (showGroupedActions || showLocalUnreadMarker) {
+                    var groupedIconsView = new GroupedIconsView(getContext(), ChatActivity.this, selectedObject, this.lastMessageMenuStatus.allowReply, this.lastMessageMenuStatus.allowReplyPm, this.lastMessageMenuStatus.allowEdit, this.lastMessageMenuStatus.allowDelete, this.lastMessageMenuStatus.allowForward, this.lastMessageMenuStatus.allowCopy, this.lastMessageMenuStatus.allowCopyPhoto, this.lastMessageMenuStatus.allowCopyLink, this.lastMessageMenuStatus.allowCopyLinkPm, showGroupedActions, showLocalUnreadMarker);
                     LinearLayout stickyBottomBar = new LinearLayout(contentView.getContext());
                     stickyBottomBar.setOrientation(LinearLayout.VERTICAL);
                     stickyBottomBar.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
@@ -36768,6 +36902,9 @@ public class ChatActivity extends BaseFragment implements
         }
         boolean preserveDim = false;
         switch (option) {
+            case GroupedIconsView.OPTION_MARK_BELOW_UNREAD:
+                toggleLocalUnreadMarker();
+                break;
             case AyuConstants.OPTION_HISTORY:
                 if (!BuildVars.TURBO_BASE) {
                     presentFragment(new AyuMessageHistory(selectedObject));
@@ -38766,6 +38903,9 @@ public class ChatActivity extends BaseFragment implements
 
     public void setSavedDialog(long savedDialogId) {
         threadMessageId = savedDialogId;
+        if (dialog_id_Long != 0) {
+            refreshLocalUnreadMarker(false);
+        }
     }
 
     private MessageObject quickReplyMessage;
@@ -38781,6 +38921,9 @@ public class ChatActivity extends BaseFragment implements
         threadMaxOutboxReadId = maxOutboxReadId;
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = forumTopic != null ? DialogObject.getPeerDialogId(forumTopic.from_id) : 0;
+        if (dialog_id_Long != 0) {
+            refreshLocalUnreadMarker(true);
+        }
 
         updatePinnedTopicStarterMessage();
         updateTopPanel(false);
@@ -38795,6 +38938,9 @@ public class ChatActivity extends BaseFragment implements
         threadMaxOutboxReadId = maxOutboxReadId;
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = threadMessageObject.getId();
+        if (dialog_id_Long != 0) {
+            refreshLocalUnreadMarker(true);
+        }
         replyOriginalMessageId = originalMessage;
         replyOriginalChat = originalChat;
         isTopic = forumTopic != null;
@@ -42164,9 +42310,10 @@ public class ChatActivity extends BaseFragment implements
                     actionCell.setSpoilersSuppressed(chatListView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE);
                 } else if (view instanceof ChatUnreadCell) {
                     ChatUnreadCell unreadCell = (ChatUnreadCell) view;
-                    unreadCell.setText(LocaleController.getString(R.string.UnreadMessages));
+                    unreadCell.setText(LocaleController.getString(message == localUnreadMarkerObject
+                            ? R.string.LocalUnreadMarkerLabel : R.string.UnreadMessages));
                     unreadCell.getTextView().setTranslationX(getSideMenuWidth() / 2f);
-                    if (createUnreadMessageAfterId != 0) {
+                    if (message != localUnreadMarkerObject && createUnreadMessageAfterId != 0) {
                         createUnreadMessageAfterId = 0;
                     }
                 } else if (!BuildVars.TURBO_BASE && view instanceof DummyView) { // hide message
@@ -42217,6 +42364,9 @@ public class ChatActivity extends BaseFragment implements
                     return -1000;
                 }
                 if (msg.contentType == 2) { // ChatUnreadCell
+                    if (msg == localUnreadMarkerObject && !isLocalUnreadMarkerFeatureEnabled()) {
+                        return -1000;
+                    }
                     int scanIndex = position - messagesStartRow - 1;
                     boolean hasVisibleAfter = false;
                     for (int i = scanIndex; i >= 0; i--) {

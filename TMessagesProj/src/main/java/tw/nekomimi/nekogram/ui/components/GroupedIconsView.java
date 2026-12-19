@@ -39,16 +39,19 @@ public class GroupedIconsView extends FrameLayout {
     private final static int OPTION_REPLY = 8;
     private final static int OPTION_REPLY_PM = 2033;
     private final static int OPTION_EDIT = 12;
+    public static final int OPTION_MARK_BELOW_UNREAD = 0x7f1001;
 
     private final Context context;
     private final ChatActivity chatActivity;
+    private final boolean localUnreadMarkerAtSelection;
     public LinearLayout linearLayout;
 
     public GroupedIconsView(Context context, ChatActivity chatActivity, MessageObject messageObject,
                             boolean allowReply, boolean allowReplyPm,
                             boolean allowEdit, boolean allowDelete, boolean allowForward,
                             boolean allowCopy, boolean allowCopyPhoto,
-                            boolean allowCopyLink, boolean allowCopyLinkPm
+                            boolean allowCopyLink, boolean allowCopyLinkPm,
+                            boolean showGroupedActions, boolean showLocalUnreadMarker
     ) {
         super(context);
 
@@ -58,57 +61,64 @@ public class GroupedIconsView extends FrameLayout {
 
         this.context = context;
         this.chatActivity = chatActivity;
+        this.localUnreadMarkerAtSelection = messageObject != null
+                && chatActivity.isLocalUnreadMarkerForMessage(messageObject.getId());
 
         List<OptionConfig> options = new ArrayList<>();
 
-        // button 1: reply
-        options.add(new OptionConfig(R.drawable.menu_reply, OPTION_REPLY, OPTION_REPLY_PM, allowReply, allowReplyPm));
+        if (showGroupedActions) {
+            // button 1: reply
+            options.add(new OptionConfig(R.drawable.menu_reply, OPTION_REPLY, OPTION_REPLY_PM, allowReply, allowReplyPm));
 
-        // button 2: copy text > copy photo > copy sticker > copy link
-        if (allowCopy) {
-            if (!allowCopyPhoto && messageObject != null && messageObject.isPhoto() && messageObject.isWebpage()) {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_PHOTO));
-            } else if (allowCopyLink) {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK));
+            // button 2: copy text > copy photo > copy sticker > copy link
+            if (allowCopy) {
+                if (!allowCopyPhoto && messageObject != null && messageObject.isPhoto() && messageObject.isWebpage()) {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_PHOTO));
+                } else if (allowCopyLink) {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK));
+                } else if (allowCopyLinkPm) {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK_PM));
+                } else {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY));
+                }
+            } else if (allowCopyPhoto) {
+                if (messageObject != null && !messageObject.isSticker()) {
+                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_PHOTO_AS_STICKER));
+                } else {
+                    if (allowCopyLink) {
+                        options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK));
+                    } else if (allowCopyLinkPm) {
+                        options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK_PM));
+                    } else {
+                        options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO));
+                    }
+                }
+            } else if (allowCopyLink && allowDelete) {
+                options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK));
             } else if (allowCopyLinkPm) {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK_PM));
+                options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK_PM));
             } else {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY));
+                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, false));
             }
-        } else if (allowCopyPhoto) {
-            if (messageObject != null && !messageObject.isSticker()) {
+
+            // button 3: delete > copy photo > copy link
+            if (allowDelete) {
+                options.add(new OptionConfig(R.drawable.msg_delete, OPTION_DELETE));
+            } else if (allowCopy && allowCopyPhoto) {
                 options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_PHOTO_AS_STICKER));
             } else {
-                if (allowCopyLink) {
-                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK));
-                } else if (allowCopyLinkPm) {
-                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK_PM));
-                } else {
-                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO));
-                }
+                options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK, allowCopyLink));
             }
-        } else if (allowCopyLink && allowDelete) {
-            options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK));
-        } else if (allowCopyLinkPm) {
-            options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK_PM));
-        } else {
-            options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, false));
-        }
 
-        // button 3: delete > copy photo > copy link
-        if (allowDelete) {
-            options.add(new OptionConfig(R.drawable.msg_delete, OPTION_DELETE));
-        } else if (allowCopy && allowCopyPhoto) {
-            options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_PHOTO_AS_STICKER));
-        } else {
-            options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK, allowCopyLink));
+            // button 4: edit > forward
+            if (allowEdit) {
+                options.add(new OptionConfig(R.drawable.msg_edit, OPTION_EDIT));
+            } else {
+                options.add(new OptionConfig(R.drawable.msg_forward_noquote, OPTION_FORWARD, OPTION_FORWARD_NOQUOTE, allowForward, allowForward));
+            }
         }
-
-        // button 4: edit > forward
-        if (allowEdit) {
-            options.add(new OptionConfig(R.drawable.msg_edit, OPTION_EDIT));
-        } else {
-            options.add(new OptionConfig(R.drawable.msg_forward_noquote, OPTION_FORWARD, OPTION_FORWARD_NOQUOTE, allowForward, allowForward));
+        if (showLocalUnreadMarker) {
+            options.add(new OptionConfig(R.drawable.msg_markunread, OPTION_MARK_BELOW_UNREAD));
         }
 
         for (OptionConfig config : options) {
@@ -134,6 +144,10 @@ public class GroupedIconsView extends FrameLayout {
         imageView.setLayoutParams(params);
 
         linearLayout.addView(imageView);
+        if (config.shortPressOptionId == OPTION_MARK_BELOW_UNREAD) {
+            imageView.setContentDescription(context.getString(localUnreadMarkerAtSelection
+                    ? R.string.ClearLocalUnreadMarker : R.string.MarkMessagesBelowUnread));
+        }
 
         if (config.isEnabled) {
             imageView.setOnClickListener(v1 -> chatActivity.processSelectedOption(config.shortPressOptionId));
