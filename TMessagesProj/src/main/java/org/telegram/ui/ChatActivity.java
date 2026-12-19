@@ -1145,6 +1145,8 @@ public class ChatActivity extends BaseFragment implements
     private int first_unread_id;
     private boolean loadingForward;
     private MessageObject unreadMessageObject;
+    private int localUnreadMarkerMessageId;
+    private MessageObject localUnreadMarkerObject;
     private MessageObject scrollToMessage;
     public int highlightMessageId = Integer.MAX_VALUE;
     public boolean showNoQuoteAlert;
