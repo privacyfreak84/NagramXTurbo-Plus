@@ -23137,6 +23137,108 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private String getLocalUnreadMarkerPreferenceKey() {
+        return "turbo_local_unread_" + dialog_id + "_" + threadMessageId;
+    }
+
+    private boolean canUseLocalUnreadMarker() {
+        return dialog_id != 0 && currentEncryptedChat == null && !isInScheduleMode()
+                && chatMode != MODE_SAVED && !isQuickRepliesOrWelcomeMessagesMode();
+    }
+
+    private boolean isLocalUnreadMarkerFeatureEnabled() {
+        return NaConfig.INSTANCE.getLocalUnreadMarkerEnabled().Bool() && canUseLocalUnreadMarker();
+    }
+
+    private void removeLocalUnreadMarkerView() {
+        if (localUnreadMarkerObject != null) {
+            int index = messages.indexOf(localUnreadMarkerObject);
+            if (index >= 0) {
+                messages.remove(index);
+            }
+            localUnreadMarkerObject = null;
+        }
+    }
+
+    private boolean insertLocalUnreadMarkerView() {
+        if (localUnreadMarkerObject != null) {
+            if (messages.contains(localUnreadMarkerObject)) {
+                return false;
+            }
+            localUnreadMarkerObject = null;
+        }
+        if (!isLocalUnreadMarkerFeatureEnabled() || localUnreadMarkerMessageId <= 0
+                || chatAdapter != null && chatAdapter.isFiltered) {
+            return false;
+        }
+
+        for (int i = 0; i < messages.size(); i++) {
+            MessageObject message = messages.get(i);
+            if (message != null && message.contentType != 2 && message.getId() == localUnreadMarkerMessageId) {
+                TLRPC.Message markerMessage = new TLRPC.TL_message();
+                markerMessage.message = "";
+                markerMessage.id = 0;
+                MessageObject marker = new MessageObject(currentAccount, markerMessage, false, false);
+                marker.type = MessageObject.TYPE_LOADING;
+                marker.contentType = 2;
+                marker.stableId = lastStableId++;
+                // Messages are stored newest-first. Insert before the anchor so the divider
+                // appears visually below it, on the newer-message side.
+                messages.add(i, marker);
+                localUnreadMarkerObject = marker;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void refreshLocalUnreadMarker(boolean restorePosition) {
+        removeLocalUnreadMarkerView();
+        if (!canUseLocalUnreadMarker()) {
+            localUnreadMarkerMessageId = 0;
+            return;
+        }
+        localUnreadMarkerMessageId = MessagesController.getNotificationsSettings(currentAccount)
+                .getInt(getLocalUnreadMarkerPreferenceKey(), 0);
+        if (restorePosition && isLocalUnreadMarkerFeatureEnabled()
+                && localUnreadMarkerMessageId > 0 && startLoadFromMessageId == 0) {
+            startLoadFromMessageId = localUnreadMarkerMessageId;
+        }
+    }
+
+    public boolean isLocalUnreadMarkerForMessage(int messageId) {
+        return messageId > 0 && localUnreadMarkerMessageId == messageId;
+    }
+
+    private void toggleLocalUnreadMarker() {
+        MessageObject target = selectedObject;
+        if (!isLocalUnreadMarkerFeatureEnabled() || target == null || target.messageOwner == null
+                || target.getId() <= 0 || target.isEphemeral()) {
+            return;
+        }
+
+        int messageId = target.getId();
+        removeLocalUnreadMarkerView();
+        if (localUnreadMarkerMessageId == messageId) {
+            MessagesController.getNotificationsSettings(currentAccount).edit()
+                    .remove(getLocalUnreadMarkerPreferenceKey()).apply();
+            localUnreadMarkerMessageId = 0;
+        } else {
+            localUnreadMarkerMessageId = messageId;
+            MessagesController.getNotificationsSettings(currentAccount).edit()
+                    .putInt(getLocalUnreadMarkerPreferenceKey(), messageId).apply();
+            insertLocalUnreadMarkerView();
+        }
+
+        if (chatAdapter != null && !chatAdapter.isFiltered) {
+            chatAdapter.updateRowsSafe();
+            chatAdapter.notifyDataSetChanged(false);
+        }
+        if (chatListView != null) {
+            chatListView.invalidate();
+        }
+    }
+
     private void removeUnreadPlane(boolean scrollToEnd) {
         if (unreadMessageObject != null) {
             if (scrollToEnd) {
