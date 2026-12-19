@@ -23239,6 +23239,13 @@ public class ChatActivity extends BaseFragment implements
         if (chatListView != null) {
             chatListView.invalidate();
         }
+        if (BulletinFactory.canShowBulletin(this)) {
+            BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.contact_check,
+                    getString(localUnreadMarkerMessageId == 0
+                            ? R.string.LocalUnreadMarkerCleared : R.string.LocalUnreadMarkerSet)
+            ).show();
+        }
     }
 
     private void removeUnreadPlane(boolean scrollToEnd) {
