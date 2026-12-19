@@ -144,6 +144,7 @@ public class TurboSettingsActivity extends BaseNekoXSettingsActivity implements 
 
     private final AbstractConfigCell headerChat = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.ChatSettings)));
     private final AbstractConfigCell hidePinnedMessagesBarRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHidePinnedMessagesBar()));
+    private final AbstractConfigCell localUnreadMarkerEnabledRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getLocalUnreadMarkerEnabled(), getString(R.string.LocalUnreadMarkerSettingAbout)));
     private final AbstractConfigCell onlineStatusModeRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getOnlineStatusMode(), new String[]{
             getString("OnlineStatusModeOff"),
             getString("OnlineStatusModeOnline"),
