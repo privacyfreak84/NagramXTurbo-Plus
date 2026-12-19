@@ -146,7 +146,8 @@ public class GroupedIconsView extends FrameLayout {
 
         linearLayout.addView(imageView);
         if (config.shortPressOptionId == OPTION_MARK_BELOW_UNREAD) {
-            imageView.setContentDescription(context.getString(R.string.MarkMessagesBelowUnread));
+            imageView.setContentDescription(context.getString(localUnreadMarkerAtSelection
+                    ? R.string.ClearLocalUnreadMarker : R.string.MarkMessagesBelowUnread));
         }
 
         if (config.isEnabled) {
