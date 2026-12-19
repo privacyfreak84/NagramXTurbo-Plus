@@ -39,6 +39,7 @@ public class GroupedIconsView extends FrameLayout {
     private final static int OPTION_REPLY = 8;
     private final static int OPTION_REPLY_PM = 2033;
     private final static int OPTION_EDIT = 12;
+    public static final int OPTION_MARK_BELOW_UNREAD = 0x7f1001;
 
     private final Context context;
     private final ChatActivity chatActivity;
