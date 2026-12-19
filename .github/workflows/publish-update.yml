@@ -235,6 +235,9 @@ jobs:
           echo "url_base_armv7=$ASSET_URL_BASE_ARMV7" >> "$GITHUB_OUTPUT"
       - name: Publish to Telegram
         env:
+          HELPER_BOT_TOKEN: ${{ secrets.HELPER_BOT_TOKEN }}
+          HELPER_BOT_CANARY_TARGET: ${{ secrets.HELPER_BOT_CANARY_TARGET }}
+          HELPER_BOT_TARGET: ${{ secrets.HELPER_BOT_TARGET }}
           BUILD_TIMESTAMP: ${{ needs.build.outputs.build_timestamp }}
           VERSION_CODE: ${{ needs.build.outputs.version_code }}
           VERSION_NAME: ${{ needs.build.outputs.version_name }}
@@ -249,8 +252,12 @@ jobs:
           RELEASE_URL_BASE_ARMEABI_V7A: ${{ steps.release.outputs.url_base_armv7 }}
           STICKER_MESSAGE_ID: ${{ github.event.inputs.sticker_id }}
         run: |
-          python Tools/scripts/upload.py ${{ secrets.HELPER_BOT_TOKEN }} ${{ secrets.HELPER_BOT_CANARY_TARGET }} manifest
-          python Tools/scripts/upload.py ${{ secrets.HELPER_BOT_TOKEN }} ${{ secrets.HELPER_BOT_TARGET }} release
+          set -euo pipefail
+          : "${HELPER_BOT_TOKEN:?Missing HELPER_BOT_TOKEN secret}"
+          : "${HELPER_BOT_CANARY_TARGET:?Missing HELPER_BOT_CANARY_TARGET secret}"
+          : "${HELPER_BOT_TARGET:?Missing HELPER_BOT_TARGET secret}"
+          python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$HELPER_BOT_CANARY_TARGET" manifest
+          python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$HELPER_BOT_TARGET" release
       - name: Bump build number
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
