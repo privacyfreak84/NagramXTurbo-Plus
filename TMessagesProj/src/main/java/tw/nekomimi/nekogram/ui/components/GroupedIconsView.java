@@ -63,8 +63,9 @@ public class GroupedIconsView extends FrameLayout {
 
         List<OptionConfig> options = new ArrayList<>();
 
-        // button 1: reply
-        options.add(new OptionConfig(R.drawable.menu_reply, OPTION_REPLY, OPTION_REPLY_PM, allowReply, allowReplyPm));
+        if (showGroupedActions) {
+            // button 1: reply
+            options.add(new OptionConfig(R.drawable.menu_reply, OPTION_REPLY, OPTION_REPLY_PM, allowReply, allowReplyPm));
 
         // button 2: copy text > copy photo > copy sticker > copy link
         if (allowCopy) {
