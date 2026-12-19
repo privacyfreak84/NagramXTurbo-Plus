@@ -49,7 +49,8 @@ public class GroupedIconsView extends FrameLayout {
                             boolean allowReply, boolean allowReplyPm,
                             boolean allowEdit, boolean allowDelete, boolean allowForward,
                             boolean allowCopy, boolean allowCopyPhoto,
-                            boolean allowCopyLink, boolean allowCopyLinkPm
+                            boolean allowCopyLink, boolean allowCopyLinkPm,
+                            boolean showGroupedActions, boolean showLocalUnreadMarker
     ) {
         super(context);
 
