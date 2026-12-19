@@ -114,6 +114,11 @@ public class GroupedIconsView extends FrameLayout {
             options.add(new OptionConfig(R.drawable.msg_forward_noquote, OPTION_FORWARD, OPTION_FORWARD_NOQUOTE, allowForward, allowForward));
         }
 
+        }
+        if (showLocalUnreadMarker) {
+            options.add(new OptionConfig(R.drawable.msg_markunread, OPTION_MARK_BELOW_UNREAD));
+        }
+
         for (OptionConfig config : options) {
             addOption(config);
         }
