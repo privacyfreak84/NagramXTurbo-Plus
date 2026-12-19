@@ -33062,6 +33062,15 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (localUnreadMarkerMessageId > 0 || localUnreadMarkerObject != null) {
+            if (isLocalUnreadMarkerFeatureEnabled()) {
+                insertLocalUnreadMarkerView();
+            }
+            if (chatAdapter != null && !chatAdapter.isFiltered) {
+                chatAdapter.updateRowsSafe();
+                chatAdapter.notifyDataSetChanged(false);
+            }
+        }
         cachedIsGestureNavigation = AndroidUtil.isGestureNavigation(getContext());
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
