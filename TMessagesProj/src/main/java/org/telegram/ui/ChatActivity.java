@@ -35587,8 +35587,12 @@ public class ChatActivity extends BaseFragment implements
                     popupLayout.addView(layout);
                 }
 
-                if (GroupedIconsView.useGroupedIcons()) {
-                    var groupedIconsView = new GroupedIconsView(getContext(), ChatActivity.this, selectedObject, this.lastMessageMenuStatus.allowReply, this.lastMessageMenuStatus.allowReplyPm, this.lastMessageMenuStatus.allowEdit, this.lastMessageMenuStatus.allowDelete, this.lastMessageMenuStatus.allowForward, this.lastMessageMenuStatus.allowCopy, this.lastMessageMenuStatus.allowCopyPhoto, this.lastMessageMenuStatus.allowCopyLink, this.lastMessageMenuStatus.allowCopyLinkPm);
+                boolean showGroupedActions = GroupedIconsView.useGroupedIcons();
+                boolean showLocalUnreadMarker = isLocalUnreadMarkerFeatureEnabled()
+                        && selectedObject != null && selectedObject.messageOwner != null
+                        && selectedObject.getId() > 0 && !selectedObject.isEphemeral();
+                if (showGroupedActions || showLocalUnreadMarker) {
+                    var groupedIconsView = new GroupedIconsView(getContext(), ChatActivity.this, selectedObject, this.lastMessageMenuStatus.allowReply, this.lastMessageMenuStatus.allowReplyPm, this.lastMessageMenuStatus.allowEdit, this.lastMessageMenuStatus.allowDelete, this.lastMessageMenuStatus.allowForward, this.lastMessageMenuStatus.allowCopy, this.lastMessageMenuStatus.allowCopyPhoto, this.lastMessageMenuStatus.allowCopyLink, this.lastMessageMenuStatus.allowCopyLinkPm, showGroupedActions, showLocalUnreadMarker);
                     LinearLayout stickyBottomBar = new LinearLayout(contentView.getContext());
                     stickyBottomBar.setOrientation(LinearLayout.VERTICAL);
                     stickyBottomBar.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
