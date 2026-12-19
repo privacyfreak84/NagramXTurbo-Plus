@@ -38890,6 +38890,9 @@ public class ChatActivity extends BaseFragment implements
         threadMaxOutboxReadId = maxOutboxReadId;
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = forumTopic != null ? DialogObject.getPeerDialogId(forumTopic.from_id) : 0;
+        if (dialog_id_Long != 0) {
+            refreshLocalUnreadMarker(false);
+        }
 
         updatePinnedTopicStarterMessage();
         updateTopPanel(false);
