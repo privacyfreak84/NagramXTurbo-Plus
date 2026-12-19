@@ -42294,9 +42294,10 @@ public class ChatActivity extends BaseFragment implements
                     actionCell.setSpoilersSuppressed(chatListView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE);
                 } else if (view instanceof ChatUnreadCell) {
                     ChatUnreadCell unreadCell = (ChatUnreadCell) view;
-                    unreadCell.setText(LocaleController.getString(R.string.UnreadMessages));
+                    unreadCell.setText(LocaleController.getString(message == localUnreadMarkerObject
+                            ? R.string.LocalUnreadMarkerLabel : R.string.UnreadMessages));
                     unreadCell.getTextView().setTranslationX(getSideMenuWidth() / 2f);
-                    if (createUnreadMessageAfterId != 0) {
+                    if (message != localUnreadMarkerObject && createUnreadMessageAfterId != 0) {
                         createUnreadMessageAfterId = 0;
                     }
                 } else if (!BuildVars.TURBO_BASE && view instanceof DummyView) { // hide message
