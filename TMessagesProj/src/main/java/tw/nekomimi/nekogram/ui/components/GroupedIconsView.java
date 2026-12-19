@@ -145,8 +145,7 @@ public class GroupedIconsView extends FrameLayout {
 
         linearLayout.addView(imageView);
         if (config.shortPressOptionId == OPTION_MARK_BELOW_UNREAD) {
-            // Use plain accessibility labels here. This footer can be created with a popup/theme
-            // context whose Resources table may not contain newly-added app string IDs.
+            // Keep optional accessibility labels independent of runtime string-resource lookup.
             imageView.setContentDescription(localUnreadMarkerAtSelection
                     ? "Clear local unread marker" : "Mark messages below as unread");
         }
