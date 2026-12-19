@@ -24174,6 +24174,14 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         checkGroupMessagesOrder();
+        if (localUnreadMarkerMessageId > 0 && localUnreadMarkerObject == null) {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (insertLocalUnreadMarkerView() && chatAdapter != null && !chatAdapter.isFiltered) {
+                    chatAdapter.updateRowsSafe();
+                    chatAdapter.notifyDataSetChanged(false);
+                }
+            });
+        }
         if (!BuildVars.TURBO_BASE && AyuHistoryHook.isHistoryPage(ayuHistoryPage)) {
             count = Math.max(count, messArr.size());
             if (AyuHistoryHook.pageHasMoreOlder(ayuHistoryPage)) {
