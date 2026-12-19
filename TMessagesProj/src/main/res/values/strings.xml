@@ -1573,6 +1573,12 @@
     <string name="ChatTagOwner">Owner</string>
     <string name="ApkRestricted">APK installation is restricted for this app. You can enable this in system settings.</string>
     <string name="UnreadMessages">Unread Messages</string>
+    <string name="MarkMessagesBelowUnread">Mark messages below as unread</string>
+    <string name="ClearLocalUnreadMarker">Clear local unread marker</string>
+    <string name="LocalUnreadMarkerSettingAbout">Show a local unread divider after the selected message. It is stored on this device and does not change Telegram\'s read status.</string>
+    <string name="LocalUnreadMarkerLabel">Unread from here</string>
+    <string name="LocalUnreadMarkerSet">Local unread marker set</string>
+    <string name="LocalUnreadMarkerCleared">Local unread marker cleared</string>
     <string name="SearchStickersHint">Search sticker sets</string>
     <string name="SearchTrendingStickersHint">Search trending stickers</string>
     <string name="SearchEmojiHint">Search emoji</string>
