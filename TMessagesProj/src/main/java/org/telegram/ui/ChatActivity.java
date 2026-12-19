@@ -42348,6 +42348,9 @@ public class ChatActivity extends BaseFragment implements
                     return -1000;
                 }
                 if (msg.contentType == 2) { // ChatUnreadCell
+                    if (msg == localUnreadMarkerObject && !isLocalUnreadMarkerFeatureEnabled()) {
+                        return -1000;
+                    }
                     int scanIndex = position - messagesStartRow - 1;
                     boolean hasVisibleAfter = false;
                     for (int i = scanIndex; i >= 0; i--) {
