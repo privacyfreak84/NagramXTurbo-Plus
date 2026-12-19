@@ -38922,7 +38922,7 @@ public class ChatActivity extends BaseFragment implements
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = forumTopic != null ? DialogObject.getPeerDialogId(forumTopic.from_id) : 0;
         if (dialog_id_Long != 0) {
-            refreshLocalUnreadMarker(false);
+            refreshLocalUnreadMarker(true);
         }
 
         updatePinnedTopicStarterMessage();
@@ -38939,7 +38939,7 @@ public class ChatActivity extends BaseFragment implements
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = threadMessageObject.getId();
         if (dialog_id_Long != 0) {
-            refreshLocalUnreadMarker(false);
+            refreshLocalUnreadMarker(true);
         }
         replyOriginalMessageId = originalMessage;
         replyOriginalChat = originalChat;
