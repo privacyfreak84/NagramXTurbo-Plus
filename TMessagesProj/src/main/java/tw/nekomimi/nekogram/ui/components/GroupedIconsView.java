@@ -70,53 +70,52 @@ public class GroupedIconsView extends FrameLayout {
             // button 1: reply
             options.add(new OptionConfig(R.drawable.menu_reply, OPTION_REPLY, OPTION_REPLY_PM, allowReply, allowReplyPm));
 
-        // button 2: copy text > copy photo > copy sticker > copy link
-        if (allowCopy) {
-            if (!allowCopyPhoto && messageObject != null && messageObject.isPhoto() && messageObject.isWebpage()) {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_PHOTO));
-            } else if (allowCopyLink) {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK));
+            // button 2: copy text > copy photo > copy sticker > copy link
+            if (allowCopy) {
+                if (!allowCopyPhoto && messageObject != null && messageObject.isPhoto() && messageObject.isWebpage()) {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_PHOTO));
+                } else if (allowCopyLink) {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK));
+                } else if (allowCopyLinkPm) {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK_PM));
+                } else {
+                    options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY));
+                }
+            } else if (allowCopyPhoto) {
+                if (messageObject != null && !messageObject.isSticker()) {
+                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_PHOTO_AS_STICKER));
+                } else {
+                    if (allowCopyLink) {
+                        options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK));
+                    } else if (allowCopyLinkPm) {
+                        options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK_PM));
+                    } else {
+                        options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO));
+                    }
+                }
+            } else if (allowCopyLink && allowDelete) {
+                options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK));
             } else if (allowCopyLinkPm) {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, OPTION_COPY_LINK_PM));
+                options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK_PM));
             } else {
-                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY));
+                options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, false));
             }
-        } else if (allowCopyPhoto) {
-            if (messageObject != null && !messageObject.isSticker()) {
+
+            // button 3: delete > copy photo > copy link
+            if (allowDelete) {
+                options.add(new OptionConfig(R.drawable.msg_delete, OPTION_DELETE));
+            } else if (allowCopy && allowCopyPhoto) {
                 options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_PHOTO_AS_STICKER));
             } else {
-                if (allowCopyLink) {
-                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK));
-                } else if (allowCopyLinkPm) {
-                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_LINK_PM));
-                } else {
-                    options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO));
-                }
+                options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK, allowCopyLink));
             }
-        } else if (allowCopyLink && allowDelete) {
-            options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK));
-        } else if (allowCopyLinkPm) {
-            options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK_PM));
-        } else {
-            options.add(new OptionConfig(R.drawable.msg_copy, OPTION_COPY, false));
-        }
 
-        // button 3: delete > copy photo > copy link
-        if (allowDelete) {
-            options.add(new OptionConfig(R.drawable.msg_delete, OPTION_DELETE));
-        } else if (allowCopy && allowCopyPhoto) {
-            options.add(new OptionConfig(R.drawable.msg_copy_photo, OPTION_COPY_PHOTO, OPTION_COPY_PHOTO_AS_STICKER));
-        } else {
-            options.add(new OptionConfig(R.drawable.msg_link, OPTION_COPY_LINK, allowCopyLink));
-        }
-
-        // button 4: edit > forward
-        if (allowEdit) {
-            options.add(new OptionConfig(R.drawable.msg_edit, OPTION_EDIT));
-        } else {
-            options.add(new OptionConfig(R.drawable.msg_forward_noquote, OPTION_FORWARD, OPTION_FORWARD_NOQUOTE, allowForward, allowForward));
-        }
-
+            // button 4: edit > forward
+            if (allowEdit) {
+                options.add(new OptionConfig(R.drawable.msg_edit, OPTION_EDIT));
+            } else {
+                options.add(new OptionConfig(R.drawable.msg_forward_noquote, OPTION_FORWARD, OPTION_FORWARD_NOQUOTE, allowForward, allowForward));
+            }
         }
         if (showLocalUnreadMarker) {
             options.add(new OptionConfig(R.drawable.msg_markunread, OPTION_MARK_BELOW_UNREAD));
