@@ -17684,6 +17684,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         messages.clear();
+        localUnreadMarkerObject = null;
         messagesByDays.clear();
         messagesByDaysSorted.clear();
         waitingForLoad.clear();
