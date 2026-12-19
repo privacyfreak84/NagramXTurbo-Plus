@@ -61,6 +61,8 @@ public class GroupedIconsView extends FrameLayout {
 
         this.context = context;
         this.chatActivity = chatActivity;
+        this.localUnreadMarkerAtSelection = messageObject != null
+                && chatActivity.isLocalUnreadMarkerForMessage(messageObject.getId());
 
         List<OptionConfig> options = new ArrayList<>();
 
