@@ -76,7 +76,19 @@ jobs:
       - name: Decode keystore
         env:
           KEYSTORE: ${{ secrets.KEYSTORE }}
-        run: echo "$KEYSTORE" | base64 -d > TMessagesProj/nagramxturbo.jks
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_DATA="${SIGNING_KEYSTORE:-$KEYSTORE}"
+          if [ -z "$KEYSTORE_DATA" ]; then
+            echo "::error::No signing keystore configured. Set SIGNING_KEYSTORE (preferred) or KEYSTORE."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_DATA" | base64 -d > TMessagesProj/nagramxturbo.jks
+          if [ ! -s TMessagesProj/nagramxturbo.jks ]; then
+            echo "::error::Decoded signing keystore is empty."
+            exit 1
+          fi
       - name: Modify Gradle JVM Args
         run: |
           MEMORY_KB=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
@@ -92,6 +104,9 @@ jobs:
         env:
           COMMIT_ID: ${{ github.sha }}
           TURBO_BUILD_NUMBER: ${{ vars.TURBO_BUILD_NUMBER }}
+          SIGNING_KEYSTORE_PASS: ${{ secrets.SIGNING_KEYSTORE_PASS }}
+          SIGNING_ALIAS: ${{ secrets.SIGNING_ALIAS }}
+          SIGNING_KEY_PASS: ${{ secrets.SIGNING_KEY_PASS }}
           MATRIX_ABI: ${{ matrix.abi }}
           MATRIX_BASE: ${{ matrix.base }}
           BASE_FLAG: ${{ matrix.base && '-PTURBO_BASE=1' || '' }}
