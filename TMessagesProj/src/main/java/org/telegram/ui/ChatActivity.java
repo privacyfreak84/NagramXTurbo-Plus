@@ -36878,6 +36878,9 @@ public class ChatActivity extends BaseFragment implements
         }
         boolean preserveDim = false;
         switch (option) {
+            case GroupedIconsView.OPTION_MARK_BELOW_UNREAD:
+                toggleLocalUnreadMarker();
+                break;
             case AyuConstants.OPTION_HISTORY:
                 if (!BuildVars.TURBO_BASE) {
                     presentFragment(new AyuMessageHistory(selectedObject));
