@@ -163,6 +163,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Download Artifacts
         uses: actions/download-artifact@v4
         with:
@@ -337,7 +339,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [[ ! "$CURRENT" =~ ^[0-9]+$ ]]; then
+          if [[ ! "${CURRENT:-}" =~ ^[0-9]+$ ]]; then
             echo "::error::TURBO_BUILD_NUMBER is missing or is not a non-negative integer; refusing to update it."
             exit 1
           fi
