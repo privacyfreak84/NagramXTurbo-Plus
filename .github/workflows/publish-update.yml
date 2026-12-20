@@ -17,6 +17,10 @@ permissions:
   contents: write
   actions: write
 
+concurrency:
+  group: turbo-version-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Gradle Build
@@ -111,33 +115,46 @@ jobs:
           MATRIX_BASE: ${{ matrix.base }}
           BASE_FLAG: ${{ matrix.base && '-PTURBO_BASE=1' || '' }}
         run: |
-          if [ -z "$TURBO_BUILD_NUMBER" ]; then
-            echo "::error::TURBO_BUILD_NUMBER repo variable is unset — failing closed to avoid version regression. Set: gh variable set TURBO_BUILD_NUMBER --body <N> -R temporaryna/NagramXTurbo"
+          set -euo pipefail
+          if [[ ! "$TURBO_BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::TURBO_BUILD_NUMBER must be set to a non-negative integer Actions variable."
             exit 1
           fi
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
-          export BUILD_TIMESTAMP=$(git log -1 --format=%ct)
+          export BUILD_TIMESTAMP="$(git log -1 --format=%ct)"
           if [ "$MATRIX_BASE" != "true" ]; then
             echo "build_timestamp=$BUILD_TIMESTAMP" >> "$GITHUB_OUTPUT"
           fi
           ./gradlew --build-cache TMessagesProj:assembleRelease $BASE_FLAG
 
           if [ "$MATRIX_BASE" = "true" ]; then
-            APK=$(find TMessagesProj/build/outputs/apk -name "*${MATRIX_ABI}*.apk" -name '*_base*' | head -1)
+            APK="$(find TMessagesProj/build/outputs/apk -type f -name "*${MATRIX_ABI}*.apk" -name '*_base*' -print -quit)"
           else
-            APK=$(find TMessagesProj/build/outputs/apk -name "*${MATRIX_ABI}*.apk" ! -name '*_base*' | head -1)
+            APK="$(find TMessagesProj/build/outputs/apk -type f -name "*${MATRIX_ABI}*.apk" ! -name '*_base*' -print -quit)"
           fi
-          APK_DIR=$(dirname "$APK")
-          echo "APK=$APK_DIR" >> $GITHUB_ENV
+          if [[ -z "$APK" || ! -s "$APK" ]]; then
+            echo "::error::Gradle completed but no APK was found for ABI=$MATRIX_ABI base=$MATRIX_BASE."
+            find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print || true
+            exit 1
+          fi
+          APK_DIR="$(dirname "$APK")"
+          echo "APK=$APK_DIR" >> "$GITHUB_ENV"
           if [ "$MATRIX_BASE" != "true" ]; then
-            BADGING=$(${ANDROID_HOME}/build-tools/36.0.0/aapt2 dump badging "$APK")
-            echo "version_code=$(echo "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\).*/\1/p" | head -1)" >> "$GITHUB_OUTPUT"
-            echo "version_name=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\).*/\1/p" | head -1)" >> "$GITHUB_OUTPUT"
+            BADGING="${ANDROID_HOME}/build-tools/36.0.0/aapt2 dump badging "$APK")"
+            VERSION_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$BADGING" | head -1)"
+            VERSION_NAME="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -1)"
+            if [[ -z "$VERSION_CODE" || -z "$VERSION_NAME" ]]; then
+              echo "::error::Could not read APK versionCode/versionName from aapt2 output."
+              exit 1
+            fi
+            echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+            echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: ${{ env.APK }}
+          if-no-files-found: error
 
   publish:
     name: Publish manifest
@@ -207,32 +224,72 @@ jobs:
       - name: Publish GitHub Release
         id: release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ needs.build.outputs.version_name }}
           RELEASE_NOTES: ${{ steps.changelog.outputs.release_notes }}
+          REPOSITORY: ${{ github.repository }}
         run: |
+          set -euo pipefail
+          if [[ -z "$VERSION_NAME" ]]; then
+            echo "::error::Gradle did not provide VERSION_NAME."
+            exit 1
+          fi
+
           printf '%s' "$RELEASE_NOTES" > /tmp/release_notes.md
-          APK_ARM64=$(find artifacts -name '*arm64-v8a*.apk' ! -name '*_base*' | head -1)
-          APK_ARMV7=$(find artifacts -name '*armeabi-v7a*.apk' ! -name '*_base*' | head -1)
-          APK_BASE_ARM64=$(find artifacts -name '*_base*arm64-v8a*.apk' | head -1)
-          APK_BASE_ARMV7=$(find artifacts -name '*_base*armeabi-v7a*.apk' | head -1)
-          ASSETS=()
-          for f in "$APK_ARM64" "$APK_ARMV7" "$APK_BASE_ARM64" "$APK_BASE_ARMV7"; do
-            [ -n "$f" ] && ASSETS+=("$f")
+          APK_ARM64="$(find artifacts -type f -name '*arm64-v8a*.apk' ! -name '*_base*' -print -quit)"
+          APK_ARMV7="$(find artifacts -type f -name '*armeabi-v7a*.apk' ! -name '*_base*' -print -quit)"
+          APK_BASE_ARM64="$(find artifacts -type f -name '*_base*arm64-v8a*.apk' -print -quit)"
+          APK_BASE_ARMV7="$(find artifacts -type f -name '*_base*armeabi-v7a*.apk' -print -quit)"
+
+          for apk in "$APK_ARM64" "$APK_ARMV7" "$APK_BASE_ARM64" "$APK_BASE_ARMV7"; do
+            if [[ -z "$apk" || ! -s "$apk" ]]; then
+              echo "::error::A required APK artifact is missing or empty: $apk"
+              find artifacts -type f -name '*.apk' -print || true
+              exit 1
+            fi
           done
-          gh release create "v$VERSION_NAME" "${ASSETS[@]}" \
-            --title "$VERSION_NAME" \
-            --notes-file /tmp/release_notes.md \
-            --target "$GITHUB_SHA"
-          RELEASE_ASSETS=$(gh release view "v$VERSION_NAME" --json assets)
-          ASSET_URL_ARM64=$(jq -r '[.assets[] | select(.name | contains("arm64-v8a") and (contains("_base") | not))][0].url // empty' <<< "$RELEASE_ASSETS")
-          ASSET_URL_ARMV7=$(jq -r '[.assets[] | select(.name | contains("armeabi-v7a") and (contains("_base") | not))][0].url // empty' <<< "$RELEASE_ASSETS")
-          ASSET_URL_BASE_ARM64=$(jq -r '[.assets[] | select(.name | contains("_base") and contains("arm64-v8a"))][0].url // empty' <<< "$RELEASE_ASSETS")
-          ASSET_URL_BASE_ARMV7=$(jq -r '[.assets[] | select(.name | contains("_base") and contains("armeabi-v7a"))][0].url // empty' <<< "$RELEASE_ASSETS")
-          echo "url=$ASSET_URL_ARM64" >> "$GITHUB_OUTPUT"
-          echo "url_armv7=$ASSET_URL_ARMV7" >> "$GITHUB_OUTPUT"
-          echo "url_base=$ASSET_URL_BASE_ARM64" >> "$GITHUB_OUTPUT"
-          echo "url_base_armv7=$ASSET_URL_BASE_ARMV7" >> "$GITHUB_OUTPUT"
+
+          TAG="v$VERSION_NAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            EXISTING_TARGET="$(gh release view "$TAG" --json targetCommitish --jq '.targetCommitish')"
+            if [[ -z "$EXISTING_TARGET" ]]; then
+              echo "::error::Release $TAG already exists, but its target commit could not be read safely."
+              exit 1
+            fi
+
+            if ! git cat-file -e "${EXISTING_TARGET}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$EXISTING_TARGET"
+            fi
+            if ! git merge-base --is-ancestor "$EXISTING_TARGET" "$GITHUB_SHA"; then
+              echo "::error::Release $TAG already exists for a different commit history. Increase TURBO_BUILD_NUMBER before publishing."
+              exit 1
+            fi
+            if ! git diff --quiet "$EXISTING_TARGET" "$GITHUB_SHA" -- . ':(exclude).github/workflows/publish-update.yml' ':(exclude).github/workflows/staging.yml'; then
+              echo "::error::Release $TAG already exists and app/source files have changed. Increase TURBO_BUILD_NUMBER before publishing."
+              exit 1
+            fi
+
+            EXISTING_ASSETS="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+            for apk in "$APK_ARM64" "$APK_ARMV7" "$APK_BASE_ARM64" "$APK_BASE_ARMV7"; do
+              asset_name="$(basename "$apk")"
+              if ! grep -Fxq "$asset_name" <<< "$EXISTING_ASSETS"; then
+                echo "::error::Existing release $TAG is missing expected asset $asset_name."
+                exit 1
+              fi
+            done
+            echo "Reusing existing release $TAG; no app/source changes were made since its tagged commit."
+          else
+            gh release create "$TAG" "$APK_ARM64" "$APK_ARMV7" "$APK_BASE_ARM64" "$APK_BASE_ARMV7" \
+              --title "$VERSION_NAME" \
+              --notes-file /tmp/release_notes.md \
+              --target "$GITHUB_SHA"
+          fi
+
+          DOWNLOAD_BASE="https://github.com/$REPOSITORY/releases/download/$TAG"
+          echo "url=$DOWNLOAD_BASE/$(basename "$APK_ARM64")" >> "$GITHUB_OUTPUT"
+          echo "url_armv7=$DOWNLOAD_BASE/$(basename "$APK_ARMV7")" >> "$GITHUB_OUTPUT"
+          echo "url_base=$DOWNLOAD_BASE/$(basename "$APK_BASE_ARM64")" >> "$GITHUB_OUTPUT"
+          echo "url_base_armv7=$DOWNLOAD_BASE/$(basename "$APK_BASE_ARMV7")" >> "$GITHUB_OUTPUT"
       - name: Publish to Telegram
         env:
           HELPER_BOT_TOKEN: ${{ secrets.HELPER_BOT_TOKEN }}
@@ -253,17 +310,39 @@ jobs:
           STICKER_MESSAGE_ID: ${{ github.event.inputs.sticker_id }}
         run: |
           set -euo pipefail
-          : "${HELPER_BOT_TOKEN:?Missing HELPER_BOT_TOKEN secret}"
-          : "${HELPER_BOT_CANARY_TARGET:?Missing HELPER_BOT_CANARY_TARGET secret}"
-          : "${HELPER_BOT_TARGET:?Missing HELPER_BOT_TARGET secret}"
-          python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$HELPER_BOT_CANARY_TARGET" manifest
-          python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$HELPER_BOT_TARGET" release
+          if [[ -z "${HELPER_BOT_TOKEN:-}" ]]; then
+            echo "::warning::Telegram publishing skipped: the HELPER_BOT_TOKEN Actions secret is missing or unavailable to this workflow. The GitHub release will still complete."
+            exit 0
+          fi
+
+          if [[ -n "${HELPER_BOT_CANARY_TARGET:-}" ]]; then
+            if ! python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$HELPER_BOT_CANARY_TARGET" manifest; then
+              echo "::warning::Telegram update manifest could not be published. The GitHub release remains available."
+            fi
+          else
+            echo "::warning::Telegram update manifest skipped: HELPER_BOT_CANARY_TARGET is missing."
+          fi
+
+          if [[ -n "${HELPER_BOT_TARGET:-}" ]]; then
+            if ! python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$HELPER_BOT_TARGET" release; then
+              echo "::warning::Telegram release announcement could not be published. The GitHub release remains available."
+            fi
+          else
+            echo "::warning::Telegram announcement skipped: HELPER_BOT_TARGET is missing."
+          fi
       - name: Bump build number
         env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           CURRENT: ${{ vars.TURBO_BUILD_NUMBER }}
           REPO: ${{ github.repository }}
         run: |
-          NEXT=$((CURRENT + 1))
-          gh api -X PATCH "repos/$REPO/actions/variables/TURBO_BUILD_NUMBER" -f name=TURBO_BUILD_NUMBER -f value="$NEXT"
+          set -euo pipefail
+          if [[ ! "$CURRENT" =~ ^[0-9]+$ ]]; then
+            echo "::error::TURBO_BUILD_NUMBER is missing or is not a non-negative integer; refusing to update it."
+            exit 1
+          fi
+          NEXT=$((10#$CURRENT + 1))
+          gh api --method PATCH "repos/$REPO/actions/variables/TURBO_BUILD_NUMBER" \
+            -f name=TURBO_BUILD_NUMBER \
+            -f value="$NEXT"
           echo "TURBO_BUILD_NUMBER -> $NEXT"
