@@ -116,7 +116,7 @@ jobs:
           BASE_FLAG: ${{ matrix.base && '-PTURBO_BASE=1' || '' }}
         run: |
           set -euo pipefail
-          if [[ ! "$TURBO_BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+          if [[ ! "${TURBO_BUILD_NUMBER:-}" =~ ^[0-9]+$ ]]; then
             echo "::error::TURBO_BUILD_NUMBER must be set to a non-negative integer Actions variable."
             exit 1
           fi
@@ -140,7 +140,7 @@ jobs:
           APK_DIR="$(dirname "$APK")"
           echo "APK=$APK_DIR" >> "$GITHUB_ENV"
           if [ "$MATRIX_BASE" != "true" ]; then
-            BADGING="${ANDROID_HOME}/build-tools/36.0.0/aapt2 dump badging "$APK")"
+            BADGING="$(${ANDROID_HOME}/build-tools/36.0.0/aapt2 dump badging "$APK")"
             VERSION_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$BADGING" | head -1)"
             VERSION_NAME="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -1)"
             if [[ -z "$VERSION_CODE" || -z "$VERSION_NAME" ]]; then
