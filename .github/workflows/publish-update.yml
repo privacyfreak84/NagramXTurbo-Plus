@@ -279,6 +279,7 @@ jobs:
                 exit 1
               fi
             done
+            gh release upload "$TAG" "$APK_ARM64" "$APK_ARMV7" "$APK_BASE_ARM64" "$APK_BASE_ARMV7" --clobber
             echo "Reusing existing release $TAG; no app/source changes were made since its tagged commit."
           else
             gh release create "$TAG" "$APK_ARM64" "$APK_ARMV7" "$APK_BASE_ARM64" "$APK_BASE_ARMV7" \
