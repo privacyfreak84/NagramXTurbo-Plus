@@ -387,11 +387,15 @@ jobs:
           fi
       - name: Bump build number
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
           CURRENT: ${{ vars.TURBO_BUILD_NUMBER }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::PAT_TOKEN secret is missing. It must be a fine-grained token with repository Variables: write permission (or a classic token with repo scope)."
+            exit 1
+          fi
           if [[ ! "${CURRENT:-}" =~ ^[0-9]+$ ]]; then
             echo "::error::TURBO_BUILD_NUMBER is missing or is not a non-negative integer; refusing to update it."
             exit 1
