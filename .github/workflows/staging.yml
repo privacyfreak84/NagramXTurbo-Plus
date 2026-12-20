@@ -339,6 +339,8 @@ jobs:
         run: echo "head_commit_subject=$(git log -1 --pretty=%s)" >> "$GITHUB_ENV"
       - name: Send to Telegram
         env:
+          HELPER_BOT_TOKEN: ${{ secrets.HELPER_BOT_TOKEN }}
+          HELPER_BOT_TARGET: ${{ secrets.HELPER_BOT_TARGET }}
           COMMIT_ID: ${{ github.sha }}
           COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
           COMMIT_MESSAGE: ${{ env.head_commit_subject }}
@@ -353,9 +355,17 @@ jobs:
           CHANGELOG_HEADLINE: ${{ github.event.inputs.headline }}
           STICKER_MESSAGE_ID: ${{ github.event.inputs.sticker_id }}
         run: |
-          python Tools/scripts/upload.py ${{ secrets.HELPER_BOT_TOKEN }} ${{ secrets.HELPER_BOT_TARGET }} test
+          set -euo pipefail
+          if [[ -z "${HELPER_BOT_TOKEN:-}" || -z "${HELPER_BOT_TARGET:-}" ]]; then
+            echo "::warning::Staging Telegram announcement skipped: HELPER_BOT_TOKEN or HELPER_BOT_TARGET is missing."
+            exit 0
+          fi
+          if ! python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$HELPER_BOT_TARGET" test; then
+            echo "::warning::Staging Telegram announcement failed; the staging build remains available."
+          fi
       - name: Post beta update manifest
         env:
+          HELPER_BOT_TOKEN: ${{ secrets.HELPER_BOT_TOKEN }}
           CANARY: ${{ secrets.HELPER_BOT_CANARY_TARGET }}
           BUILD_TIMESTAMP: ${{ needs.build.outputs.build_timestamp }}
           VERSION_CODE: ${{ needs.build.outputs.version_code }}
@@ -367,13 +377,27 @@ jobs:
           CHANGELOG: ${{ steps.changelog.outputs.changelog }}
           CHANGELOG_HEADLINE: ${{ github.event.inputs.headline }}
         run: |
-          python Tools/scripts/upload.py ${{ secrets.HELPER_BOT_TOKEN }} "$CANARY" manifest --tag updateBeta
+          set -euo pipefail
+          if [[ -z "${HELPER_BOT_TOKEN:-}" || -z "${CANARY:-}" ]]; then
+            echo "::warning::Staging beta manifest skipped: HELPER_BOT_TOKEN or HELPER_BOT_CANARY_TARGET is missing."
+            exit 0
+          fi
+          if ! python Tools/scripts/upload.py "$HELPER_BOT_TOKEN" "$CANARY" manifest --tag updateBeta; then
+            echo "::warning::Staging beta update manifest failed; the staging build remains available."
+          fi
       - name: Bump build number
         env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           CURRENT: ${{ vars.TURBO_BUILD_NUMBER }}
           REPO: ${{ github.repository }}
         run: |
-          NEXT=$((CURRENT + 1))
-          gh api -X PATCH "repos/$REPO/actions/variables/TURBO_BUILD_NUMBER" -f name=TURBO_BUILD_NUMBER -f value="$NEXT"
+          set -euo pipefail
+          if [[ ! "${CURRENT:-}" =~ ^[0-9]+$ ]]; then
+            echo "::error::TURBO_BUILD_NUMBER is missing or is not a non-negative integer; refusing to update it."
+            exit 1
+          fi
+          NEXT=$((10#$CURRENT + 1))
+          gh api --method PATCH "repos/$REPO/actions/variables/TURBO_BUILD_NUMBER" \
+            -f name=TURBO_BUILD_NUMBER \
+            -f value="$NEXT"
           echo "TURBO_BUILD_NUMBER -> $NEXT"
