@@ -19,8 +19,8 @@ permissions:
   models: read
 
 concurrency:
-  group: staging
-  cancel-in-progress: true
+  group: turbo-version-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   build:
