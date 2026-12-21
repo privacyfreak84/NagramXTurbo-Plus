@@ -23379,24 +23379,35 @@ public class ChatActivity extends BaseFragment implements
             return false;
         }
 
+        int markerIndex = -1;
+        int nearestMessageId = Integer.MAX_VALUE;
         for (int i = 0; i < messages.size(); i++) {
             MessageObject message = messages.get(i);
-            if (message != null && message.contentType != 2 && message.getId() >= localUnreadMarkerMessageId) {
-                TLRPC.Message markerMessage = new TLRPC.TL_message();
-                markerMessage.message = "";
-                markerMessage.id = 0;
-                MessageObject marker = new MessageObject(currentAccount, markerMessage, false, false);
-                marker.type = MessageObject.TYPE_LOADING;
-                marker.contentType = 2;
-                marker.stableId = lastStableId++;
-                // Messages are stored newest-first. Insert before the anchor so the divider
-                // appears visually below it, on the newer-message side.
-                messages.add(i, marker);
-                localUnreadMarkerObject = marker;
-                return true;
+            if (message != null && message.messageOwner != null
+                    && message.getDialogId() == dialog_id
+                    && message.contentType != 2
+                    && message.getId() >= localUnreadMarkerMessageId
+                    && message.getId() < nearestMessageId) {
+                nearestMessageId = message.getId();
+                markerIndex = i;
             }
         }
-        return false;
+        if (markerIndex < 0) {
+            return false;
+        }
+
+        TLRPC.Message markerMessage = new TLRPC.TL_message();
+        markerMessage.message = "";
+        markerMessage.id = 0;
+        MessageObject marker = new MessageObject(currentAccount, markerMessage, false, false);
+        marker.type = MessageObject.TYPE_LOADING;
+        marker.contentType = 2;
+        marker.stableId = lastStableId++;
+        // Messages are newest-first. Place the divider immediately before the
+        // oldest loaded message at or newer than the saved unread point.
+        messages.add(markerIndex, marker);
+        localUnreadMarkerObject = marker;
+        return true;
     }
 
     private void refreshLocalUnreadMarker(boolean restorePosition) {
