@@ -33507,6 +33507,11 @@ public class ChatActivity extends BaseFragment implements
     public void onPause() {
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
+        AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
+        if (localUnreadMarkerMessageId > 0) {
+            localUnreadMarkerReadThroughMessageId = localUnreadMarkerMessageId;
+            localUnreadMarkerHasUserScrolled = false;
+        }
         super.onPause();
         scrolling = false;
         if (scrimPopupWindow != null) {
