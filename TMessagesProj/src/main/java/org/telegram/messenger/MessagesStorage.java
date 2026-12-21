@@ -9948,6 +9948,39 @@ public class MessagesStorage extends BaseController {
         });
     }
 
+    public void getMessagesCountAfterId(long dialog_id, long topicId, int messageId, IntCallback callback) {
+        storageQueue.postRunnable(() -> {
+            SQLiteCursor cursor = null;
+            try {
+                String query;
+                if (topicId != 0) {
+                    query = String.format(Locale.US,
+                            "SELECT COUNT(mid) FROM messages_topics WHERE uid = %d AND topic_id = %d AND mid > %d AND mid > 0",
+                            dialog_id, topicId, messageId);
+                } else {
+                    query = String.format(Locale.US,
+                            "SELECT COUNT(mid) FROM messages_v2 WHERE uid = %d AND mid > %d AND mid > 0",
+                            dialog_id, messageId);
+                }
+                cursor = database.queryFinalized(query);
+                int result = cursor.next() ? cursor.intValue(0) : 0;
+                cursor.dispose();
+                cursor = null;
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (callback != null) {
+                        callback.run(result);
+                    }
+                });
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+            }
+        });
+    }
+
     public void getMessagesCount(long dialog_id, IntCallback callback) {
         storageQueue.postRunnable(() -> {
             SQLiteCursor cursor = null;
