@@ -23241,6 +23241,7 @@ public class ChatActivity extends BaseFragment implements
             chatListView.invalidate();
         }
         updatePageDownButtonCount(true);
+        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE);
     }
 
     private void updateLocalUnreadMarkerAfterScroll() {
@@ -23372,6 +23373,7 @@ public class ChatActivity extends BaseFragment implements
         localUnreadMarkerHasUserScrolled = false;
         if (!canUseLocalUnreadMarker()) {
             localUnreadMarkerMessageId = 0;
+            localUnreadMarkerReadThroughMessageId = 0;
             return;
         }
         localUnreadMarkerMessageId = MessagesController.getNotificationsSettings(currentAccount)
@@ -23409,6 +23411,7 @@ public class ChatActivity extends BaseFragment implements
             MessagesController.getNotificationsSettings(currentAccount).edit()
                     .putInt(getLocalUnreadMarkerPreferenceKey(), messageId).apply();
             insertLocalUnreadMarkerView();
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE);
         }
 
         if (chatAdapter != null && !chatAdapter.isFiltered) {
