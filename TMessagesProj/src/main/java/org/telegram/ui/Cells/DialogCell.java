@@ -968,7 +968,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         MessagesStorage.getInstance(currentAccount).getMessagesCountAfterId(dialog.id, 0, markerId, count -> {
             if (!isDialogCell || currentDialogId != dialog.id
                     || localUnreadCountDialogId != dialog.id
-                    || localUnreadMarkerId != markerId) {
+                    || localUnreadMarkerId != markerId
+                    || localUnreadMarkerTopMessageId != topMessageId) {
                 return;
             }
             localUnreadMarkerCount = Math.max(0, count);
