@@ -7538,14 +7538,6 @@ public class ChatActivity extends BaseFragment implements
         chatListView.setOnItemClickListener(onItemClickListener);
         chatListView.setOnScrollListener(new RecyclerView.OnScrollListener() {
 
-            @Override
-            public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
-                if (dy != 0 && localUnreadMarkerHasUserScrolled) {
-                    AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
-                    AndroidUtilities.runOnUIThread(localUnreadMarkerProgressRunnable, 100);
-                }
-            }
-
             private float totalDy = 0;
             private boolean scrollUp;
             private final int scrollValue = AndroidUtilities.dp(100);
@@ -7617,6 +7609,10 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                if (dy != 0 && localUnreadMarkerHasUserScrolled) {
+                    AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
+                    AndroidUtilities.runOnUIThread(localUnreadMarkerProgressRunnable, 100);
+                }
                 final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
 
                 chatListView.invalidate();
