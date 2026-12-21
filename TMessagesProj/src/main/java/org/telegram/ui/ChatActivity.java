@@ -23351,7 +23351,7 @@ public class ChatActivity extends BaseFragment implements
             if (newlyReadCount > 0) {
                 localUnreadMarkerUnreadCount = Math.max(0, localUnreadMarkerUnreadCount - newlyReadCount);
             }
-            updatePageDownButtonCount(false);
+            updatePageDownButtonCount(true);
         }
 
         if (atNewestEnd && readThroughMessageId > currentReadThroughId) {
