@@ -1149,8 +1149,9 @@ public class ChatActivity extends BaseFragment implements
     private MessageObject localUnreadMarkerObject;
     private int localUnreadMarkerUnreadCount;
     private int localUnreadMarkerReadThroughMessageId;
+    private int localUnreadMarkerCountQueryId;
+    private boolean localUnreadMarkerCountLoaded;
     private boolean localUnreadMarkerHasUserScrolled;
-    private final Runnable localUnreadMarkerProgressRunnable = this::updateLocalUnreadMarkerAfterScroll;
     private MessageObject scrollToMessage;
     public int highlightMessageId = Integer.MAX_VALUE;
     public boolean showNoQuoteAlert;
@@ -7563,7 +7564,6 @@ public class ChatActivity extends BaseFragment implements
                     chatListView.setOverScrollMode(RecyclerView.OVER_SCROLL_ALWAYS);
                     textSelectionHelper.stopScrolling();
                     updateVisibleRows();
-                    AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
                     updateLocalUnreadMarkerAfterScroll();
                     scrollByTouch = false;
                 } else {
@@ -7610,8 +7610,7 @@ public class ChatActivity extends BaseFragment implements
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                 if (dy != 0 && localUnreadMarkerHasUserScrolled) {
-                    AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
-                    AndroidUtilities.runOnUIThread(localUnreadMarkerProgressRunnable, 100);
+                    updateLocalUnreadMarkerAfterScroll();
                 }
                 final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
 
@@ -23195,28 +23194,60 @@ public class ChatActivity extends BaseFragment implements
         return count;
     }
 
+    private int getLoadedLocalUnreadMessageCountBetween(int afterMessageId, int throughMessageId) {
+        if (localUnreadMarkerMessageId <= 0 || throughMessageId <= afterMessageId) {
+            return 0;
+        }
+        int count = 0;
+        for (MessageObject message : messages) {
+            if (message != null && message.messageOwner != null
+                    && message.getDialogId() == dialog_id
+                    && message.contentType != 2
+                    && message.getId() > afterMessageId
+                    && message.getId() <= throughMessageId
+                    && !message.isAyuDeleted() && !message.isSponsored()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private boolean isAtNewestChatEnd() {
+        return chatLayoutManager != null
+                && chatLayoutManager.findFirstVisibleItemPosition() == 0
+                && forwardEndReached[0];
+    }
+
     private void refreshLocalUnreadMarkerUnreadCount() {
         final int markerId = localUnreadMarkerMessageId;
         if (markerId <= 0 || !isLocalUnreadMarkerFeatureEnabled()) {
             localUnreadMarkerUnreadCount = 0;
+            localUnreadMarkerCountLoaded = false;
             return;
         }
-        final int readThroughId = Math.max(markerId, localUnreadMarkerReadThroughMessageId);
+        final int queryId = ++localUnreadMarkerCountQueryId;
+        final int readThroughId = Math.max(markerId - 1, localUnreadMarkerReadThroughMessageId);
         final long requestedDialogId = dialog_id;
         final long requestedThreadId = threadMessageId;
         getMessagesStorage().getMessagesCountAfterId(requestedDialogId, requestedThreadId, readThroughId, count -> {
-            if (localUnreadMarkerMessageId != markerId
-                    || localUnreadMarkerReadThroughMessageId != readThroughId
+            if (queryId != localUnreadMarkerCountQueryId
+                    || localUnreadMarkerMessageId != markerId
                     || dialog_id != requestedDialogId
                     || threadMessageId != requestedThreadId
                     || !isLocalUnreadMarkerFeatureEnabled()) {
                 return;
             }
-            localUnreadMarkerUnreadCount = Math.max(count, getLoadedLocalUnreadMessageCount(readThroughId));
-            updatePageDownButtonCount(openAnimationEnded);
+            int currentReadThroughId = Math.max(markerId - 1, localUnreadMarkerReadThroughMessageId);
+            int readWhileQueryWasRunning = getLoadedLocalUnreadMessageCountBetween(readThroughId, currentReadThroughId);
+            int remainingFromQuery = Math.max(0, count - readWhileQueryWasRunning);
+            localUnreadMarkerUnreadCount = Math.max(remainingFromQuery, getLoadedLocalUnreadMessageCount(currentReadThroughId));
+            localUnreadMarkerCountLoaded = true;
+            updatePageDownButtonCount(false);
             if (localUnreadMarkerUnreadCount > 0) {
                 canShowPagedownButton = true;
-                updatePagedownButtonVisibility(openAnimationEnded);
+                updatePagedownButtonVisibility(false);
+            } else if (isAtNewestChatEnd()) {
+                clearLocalUnreadMarker(true);
             }
         });
     }
@@ -23228,6 +23259,8 @@ public class ChatActivity extends BaseFragment implements
         localUnreadMarkerMessageId = 0;
         localUnreadMarkerUnreadCount = 0;
         localUnreadMarkerReadThroughMessageId = 0;
+        localUnreadMarkerCountLoaded = false;
+        localUnreadMarkerCountQueryId++;
         localUnreadMarkerHasUserScrolled = false;
         if (updateRows && chatAdapter != null && !chatAdapter.isFiltered) {
             chatAdapter.updateRowsSafe();
@@ -23260,17 +23293,16 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
 
-        int currentReadThroughId = Math.max(localUnreadMarkerMessageId, localUnreadMarkerReadThroughMessageId);
+        int currentReadThroughId = Math.max(localUnreadMarkerMessageId - 1, localUnreadMarkerReadThroughMessageId);
         int readThroughMessageId = currentReadThroughId;
+        boolean atNewestEnd = firstVisible == 0 && forwardEndReached[0];
 
-        // Reaching the newest end reads everything newer than the local marker, but
-        // the saved divider itself remains anchored where the user originally put it.
-        if (firstVisible == 0 && forwardEndReached[0]) {
+        if (atNewestEnd) {
             for (MessageObject message : messages) {
                 if (message != null && message.messageOwner != null
                         && message.getDialogId() == dialog_id
                         && message.contentType != 2
-                        && message.getId() > localUnreadMarkerMessageId
+                        && message.getId() > currentReadThroughId
                         && !message.isAyuDeleted() && !message.isSponsored()) {
                     readThroughMessageId = Math.max(readThroughMessageId, message.getId());
                 }
@@ -23296,7 +23328,7 @@ public class ChatActivity extends BaseFragment implements
                 MessageObject message = messages.get(index);
                 if (message == null || message.messageOwner == null
                         || message.getDialogId() != dialog_id
-                        || message.contentType == 2 || message.getId() <= localUnreadMarkerMessageId
+                        || message.contentType == 2 || message.getId() <= currentReadThroughId
                         || message.isAyuDeleted() || message.isSponsored()) {
                     continue;
                 }
@@ -23311,14 +23343,18 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (readThroughMessageId <= currentReadThroughId) {
-            return;
+        if (readThroughMessageId > currentReadThroughId) {
+            int newlyReadCount = getLoadedLocalUnreadMessageCountBetween(currentReadThroughId, readThroughMessageId);
+            localUnreadMarkerReadThroughMessageId = readThroughMessageId;
+            if (localUnreadMarkerCountLoaded && newlyReadCount > 0) {
+                localUnreadMarkerUnreadCount = Math.max(0, localUnreadMarkerUnreadCount - newlyReadCount);
+            }
+            updatePageDownButtonCount(false);
         }
 
-        // This position is intentionally session-only. Do not move or rewrite the
-        // persisted marker: leaving and reopening the chat restores the original point.
-        localUnreadMarkerReadThroughMessageId = readThroughMessageId;
-        refreshLocalUnreadMarkerUnreadCount();
+        if (atNewestEnd && localUnreadMarkerCountLoaded && localUnreadMarkerUnreadCount == 0) {
+            clearLocalUnreadMarker(true);
+        }
     }
 
     private void removeLocalUnreadMarkerView() {
@@ -23345,7 +23381,7 @@ public class ChatActivity extends BaseFragment implements
 
         for (int i = 0; i < messages.size(); i++) {
             MessageObject message = messages.get(i);
-            if (message != null && message.contentType != 2 && message.getId() == localUnreadMarkerMessageId) {
+            if (message != null && message.contentType != 2 && message.getId() >= localUnreadMarkerMessageId) {
                 TLRPC.Message markerMessage = new TLRPC.TL_message();
                 markerMessage.message = "";
                 markerMessage.id = 0;
@@ -23374,7 +23410,9 @@ public class ChatActivity extends BaseFragment implements
         }
         localUnreadMarkerMessageId = MessagesController.getNotificationsSettings(currentAccount)
                 .getInt(getLocalUnreadMarkerPreferenceKey(), 0);
-        localUnreadMarkerReadThroughMessageId = localUnreadMarkerMessageId;
+        localUnreadMarkerReadThroughMessageId = localUnreadMarkerMessageId - 1;
+        localUnreadMarkerCountLoaded = false;
+        localUnreadMarkerCountQueryId++;
         if (restorePosition && isLocalUnreadMarkerFeatureEnabled()
                 && localUnreadMarkerMessageId > 0 && startLoadFromMessageId == 0) {
             startLoadFromMessageId = localUnreadMarkerMessageId;
@@ -23402,7 +23440,9 @@ public class ChatActivity extends BaseFragment implements
         } else {
             localUnreadMarkerMessageId = messageId;
             localUnreadMarkerUnreadCount = 0;
-            localUnreadMarkerReadThroughMessageId = messageId;
+            localUnreadMarkerReadThroughMessageId = messageId - 1;
+            localUnreadMarkerCountLoaded = false;
+            localUnreadMarkerCountQueryId++;
             localUnreadMarkerHasUserScrolled = false;
             MessagesController.getNotificationsSettings(currentAccount).edit()
                     .putInt(getLocalUnreadMarkerPreferenceKey(), messageId).apply();
@@ -33262,6 +33302,11 @@ public class ChatActivity extends BaseFragment implements
         super.onResume();
         if (localUnreadMarkerMessageId > 0 || localUnreadMarkerObject != null) {
             if (isLocalUnreadMarkerFeatureEnabled()) {
+                int savedMarkerId = MessagesController.getNotificationsSettings(currentAccount)
+                        .getInt(getLocalUnreadMarkerPreferenceKey(), 0);
+                if (savedMarkerId != localUnreadMarkerMessageId) {
+                    refreshLocalUnreadMarker(false);
+                }
                 insertLocalUnreadMarkerView();
                 refreshLocalUnreadMarkerUnreadCount();
             }
@@ -33503,9 +33548,30 @@ public class ChatActivity extends BaseFragment implements
     public void onPause() {
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
-        AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
-        if (localUnreadMarkerMessageId > 0) {
-            localUnreadMarkerReadThroughMessageId = localUnreadMarkerMessageId;
+        if (localUnreadMarkerMessageId > 0 && isLocalUnreadMarkerFeatureEnabled()) {
+            if (isAtNewestChatEnd() && localUnreadMarkerCountLoaded && localUnreadMarkerUnreadCount == 0) {
+                clearLocalUnreadMarker(true);
+            } else {
+                int readThroughId = Math.max(localUnreadMarkerMessageId - 1, localUnreadMarkerReadThroughMessageId);
+                int nextUnreadMessageId = readThroughId + 1;
+                int nearestUnreadMessageId = Integer.MAX_VALUE;
+                for (MessageObject message : messages) {
+                    if (message != null && message.messageOwner != null
+                            && message.getDialogId() == dialog_id
+                            && message.contentType != 2
+                            && message.getId() > readThroughId
+                            && message.getId() < nearestUnreadMessageId
+                            && !message.isAyuDeleted() && !message.isSponsored()) {
+                        nearestUnreadMessageId = message.getId();
+                    }
+                }
+                if (nearestUnreadMessageId != Integer.MAX_VALUE) {
+                    nextUnreadMessageId = nearestUnreadMessageId;
+                }
+                MessagesController.getNotificationsSettings(currentAccount).edit()
+                        .putInt(getLocalUnreadMarkerPreferenceKey(), nextUnreadMessageId).apply();
+                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE);
+            }
             localUnreadMarkerHasUserScrolled = false;
         }
         super.onPause();
