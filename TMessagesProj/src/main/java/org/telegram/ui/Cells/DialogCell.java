@@ -961,8 +961,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             return localUnreadMarkerCount;
         }
 
-        int previousCount = localUnreadCountDialogId == dialog.id && localUnreadMarkerId == markerId
-                ? localUnreadMarkerCount : 0;
+        int previousCount = localUnreadCountDialogId == dialog.id ? localUnreadMarkerCount : 0;
         localUnreadCountDialogId = dialog.id;
         localUnreadMarkerId = markerId;
         localUnreadMarkerTopMessageId = topMessageId;
