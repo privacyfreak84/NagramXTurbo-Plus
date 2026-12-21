@@ -23360,7 +23360,7 @@ public class ChatActivity extends BaseFragment implements
             updatePageDownButtonCount(false);
         }
 
-        if (atNewestEnd) {
+        if (atNewestEnd && readThroughMessageId > currentReadThroughId) {
             clearLocalUnreadMarker(true);
         }
     }
