@@ -476,6 +476,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean lastUnreadState;
     private long localUnreadCountDialogId;
     private int localUnreadMarkerId;
+    private int localUnreadMarkerTopMessageId;
     private int localUnreadMarkerCount;
     private int lastSendState;
     private boolean dialogMuted;
@@ -937,6 +938,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (dialog != null) {
                 localUnreadCountDialogId = dialog.id;
                 localUnreadMarkerId = 0;
+                localUnreadMarkerTopMessageId = dialog.top_message;
                 localUnreadMarkerCount = 0;
             }
             return 0;
@@ -947,16 +949,21 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         if (markerId <= 0) {
             localUnreadCountDialogId = dialog.id;
             localUnreadMarkerId = 0;
+            localUnreadMarkerTopMessageId = dialog.top_message;
             localUnreadMarkerCount = 0;
             return 0;
         }
 
-        if (localUnreadCountDialogId == dialog.id && localUnreadMarkerId == markerId) {
+        int topMessageId = dialog.top_message;
+        if (localUnreadCountDialogId == dialog.id
+                && localUnreadMarkerId == markerId
+                && localUnreadMarkerTopMessageId == topMessageId) {
             return localUnreadMarkerCount;
         }
 
         localUnreadCountDialogId = dialog.id;
         localUnreadMarkerId = markerId;
+        localUnreadMarkerTopMessageId = topMessageId;
         localUnreadMarkerCount = 0;
         MessagesStorage.getInstance(currentAccount).getMessagesCountAfterId(dialog.id, 0, markerId, count -> {
             if (!isDialogCell || currentDialogId != dialog.id
