@@ -23229,6 +23229,14 @@ public class ChatActivity extends BaseFragment implements
         final int readThroughId = Math.max(markerId - 1, localUnreadMarkerReadThroughMessageId);
         final long requestedDialogId = dialog_id;
         final long requestedThreadId = threadMessageId;
+        if (!localUnreadMarkerCountLoaded) {
+            localUnreadMarkerUnreadCount = Math.max(localUnreadMarkerUnreadCount, getLoadedLocalUnreadMessageCount(readThroughId));
+            updatePageDownButtonCount(false);
+            if (localUnreadMarkerUnreadCount > 0) {
+                canShowPagedownButton = true;
+                updatePagedownButtonVisibility(false);
+            }
+        }
         getMessagesStorage().getMessagesCountAfterId(requestedDialogId, requestedThreadId, readThroughId, count -> {
             if (queryId != localUnreadMarkerCountQueryId
                     || localUnreadMarkerMessageId != markerId
