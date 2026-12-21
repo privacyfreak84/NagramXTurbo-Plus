@@ -33562,8 +33562,11 @@ public class ChatActivity extends BaseFragment implements
     public void onPause() {
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
+        if (localUnreadMarkerHasUserScrolled) {
+            updateLocalUnreadMarkerAfterScroll();
+        }
         if (localUnreadMarkerMessageId > 0 && isLocalUnreadMarkerFeatureEnabled()) {
-            if (isAtNewestChatEnd() && localUnreadMarkerCountLoaded && localUnreadMarkerUnreadCount == 0) {
+            if (isAtNewestChatEnd()) {
                 clearLocalUnreadMarker(true);
             } else {
                 int readThroughId = Math.max(localUnreadMarkerMessageId - 1, localUnreadMarkerReadThroughMessageId);
