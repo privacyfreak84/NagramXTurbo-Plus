@@ -474,6 +474,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int reactionMentionCount;
     private int pollVotesMentionCount;
     private boolean lastUnreadState;
+    private long localUnreadCountDialogId;
+    private int localUnreadMarkerId;
+    private int localUnreadMarkerCount;
+    private boolean localUnreadMarkerCountLoaded;
+    private boolean localUnreadMarkerCountLoading;
     private int lastSendState;
     private boolean dialogMuted;
     private boolean topicMuted;
@@ -924,6 +929,55 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             TLRPC.TL_messageActionSetChatTheme setThemeAction = (TLRPC.TL_messageActionSetChatTheme) message.messageOwner.action;
             ChatThemeController.getInstance(currentAccount).setDialogTheme(currentDialogId, setThemeAction.theme, false);
         }
+    }
+
+    private int getLocalUnreadMarkerCount(TLRPC.Dialog dialog) {
+        if (dialog == null || !NaConfig.INSTANCE.getLocalUnreadMarkerEnabled().Bool()
+                || dialog instanceof TLRPC.TL_dialogFolder
+                || dialog instanceof TLRPC.TL_dialogCommunity
+                || DialogObject.isEncryptedDialog(dialog.id)) {
+            if (dialog != null) {
+                localUnreadCountDialogId = dialog.id;
+                localUnreadMarkerId = 0;
+                localUnreadMarkerCount = 0;
+                localUnreadMarkerCountLoaded = true;
+                localUnreadMarkerCountLoading = false;
+            }
+            return 0;
+        }
+
+        int markerId = MessagesController.getNotificationsSettings(currentAccount)
+                .getInt("turbo_local_unread_" + dialog.id + "_0", 0);
+        if (markerId <= 0) {
+            localUnreadCountDialogId = dialog.id;
+            localUnreadMarkerId = 0;
+            localUnreadMarkerCount = 0;
+            localUnreadMarkerCountLoaded = true;
+            localUnreadMarkerCountLoading = false;
+            return 0;
+        }
+
+        if (localUnreadCountDialogId == dialog.id && localUnreadMarkerId == markerId) {
+            return localUnreadMarkerCount;
+        }
+
+        localUnreadCountDialogId = dialog.id;
+        localUnreadMarkerId = markerId;
+        localUnreadMarkerCount = 0;
+        localUnreadMarkerCountLoaded = false;
+        localUnreadMarkerCountLoading = true;
+        MessagesStorage.getInstance(currentAccount).getMessagesCountAfterId(dialog.id, 0, markerId, count -> {
+            if (!isDialogCell || currentDialogId != dialog.id
+                    || localUnreadCountDialogId != dialog.id
+                    || localUnreadMarkerId != markerId) {
+                return;
+            }
+            localUnreadMarkerCount = Math.max(0, count);
+            localUnreadMarkerCountLoaded = true;
+            localUnreadMarkerCountLoading = false;
+            update(0, false);
+        });
+        return 0;
     }
 
     public void setDialog(long dialog_id, MessageObject messageObject, int date, boolean useMe, boolean animated) {
@@ -3496,6 +3550,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             mentionCount = 0;
                         }
                         markUnread = dialog.unread_mark;
+                        int localUnreadCount = getLocalUnreadMarkerCount(dialog);
+                        if (localUnreadCount > 0) {
+                            unreadCount = Math.max(unreadCount, localUnreadCount);
+                        }
+                        lastUnreadState = message != null && message.isUnread() || localUnreadCount > 0;
                         currentEditDate = message != null ? message.messageOwner.edit_date : 0;
                         lastMessageDate = message != null ? message.messageOwner.date : dialog.last_message_date; // Show time of the preview message we actually display
                         if (dialogsType == 7 || dialogsType == 8) {
@@ -3676,6 +3735,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         if (ChatObject.isMonoForum(localChat)) {
                             newMentionCount = 0;
                         }
+                        int localUnreadCount = getLocalUnreadMarkerCount(dialog);
+                        newCount = Math.max(newCount, localUnreadCount);
+                        lastUnreadState = message != null && message.isUnread() || localUnreadCount > 0;
                         if (dialog != null && (unreadCount != newCount || markUnread != dialog.unread_mark || mentionCount != newMentionCount || reactionMentionCount != newReactionCout)) {
                             unreadCount = newCount;
                             mentionCount = newMentionCount;
