@@ -23177,7 +23177,11 @@ public class ChatActivity extends BaseFragment implements
         }
         int count = 0;
         for (MessageObject message : messages) {
-            if (message != null && message.contentType != 2 && message.getId() > localUnreadMarkerMessageId) {
+            if (message != null && message.messageOwner != null
+                    && message.getDialogId() == dialog_id
+                    && message.contentType != 2
+                    && message.getId() > localUnreadMarkerMessageId
+                    && !message.isAyuDeleted() && !message.isSponsored()) {
                 count++;
             }
         }
@@ -23199,6 +23203,10 @@ public class ChatActivity extends BaseFragment implements
             }
             localUnreadMarkerUnreadCount = Math.max(count, getLoadedLocalUnreadMessageCount());
             updatePageDownButtonCount(openAnimationEnded);
+            if (localUnreadMarkerUnreadCount > 0) {
+                canShowPagedownButton = true;
+                updatePagedownButtonVisibility(openAnimationEnded);
+            }
         });
     }
 
@@ -23223,7 +23231,9 @@ public class ChatActivity extends BaseFragment implements
         if (!localUnreadMarkerHasUserScrolled || !isLocalUnreadMarkerFeatureEnabled()
                 || localUnreadMarkerMessageId <= 0 || localUnreadMarkerObject == null
                 || chatAdapter == null || chatAdapter.isFiltered || chatLayoutManager == null
-                || chatListView == null) {
+                || chatListView == null || paused || firstLoading || inPreviewMode
+                || BaseFragment.hasSheets(this)
+                || !(chatMode == MODE_DEFAULT || chatMode == MODE_SUGGESTIONS)) {
             return;
         }
 
@@ -23272,7 +23282,10 @@ public class ChatActivity extends BaseFragment implements
                     continue;
                 }
                 MessageObject message = messages.get(index);
-                if (message == null || message.contentType == 2 || message.getId() <= 0) {
+                if (message == null || message.messageOwner == null
+                        || message.getDialogId() != dialog_id
+                        || message.contentType == 2 || message.getId() <= localUnreadMarkerMessageId
+                        || message.isAyuDeleted() || message.isSponsored()) {
                     continue;
                 }
                 float visibleHeightFactor = view instanceof ChatMessageCell
