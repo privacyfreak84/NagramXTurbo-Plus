@@ -39167,7 +39167,7 @@ public class ChatActivity extends BaseFragment implements
 
     public void setSavedDialog(long savedDialogId) {
         threadMessageId = savedDialogId;
-        if (dialog_id_Long != 0) {
+        if (dialog_id_Long != null && dialog_id_Long != 0L) {
             refreshLocalUnreadMarker(false);
         }
     }
@@ -39185,7 +39185,7 @@ public class ChatActivity extends BaseFragment implements
         threadMaxOutboxReadId = maxOutboxReadId;
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = forumTopic != null ? DialogObject.getPeerDialogId(forumTopic.from_id) : 0;
-        if (dialog_id_Long != 0) {
+        if (dialog_id_Long != null && dialog_id_Long != 0L) {
             refreshLocalUnreadMarker(true);
         }
 
@@ -39202,7 +39202,7 @@ public class ChatActivity extends BaseFragment implements
         threadMaxOutboxReadId = maxOutboxReadId;
         replyMaxReadId = Math.max(1, maxInboxReadId);
         threadMessageId = threadMessageObject.getId();
-        if (dialog_id_Long != 0) {
+        if (dialog_id_Long != null && dialog_id_Long != 0L) {
             refreshLocalUnreadMarker(true);
         }
         replyOriginalMessageId = originalMessage;
