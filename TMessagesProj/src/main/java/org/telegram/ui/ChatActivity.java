@@ -23212,12 +23212,6 @@ public class ChatActivity extends BaseFragment implements
         return count;
     }
 
-    private boolean isAtNewestChatEnd() {
-        return chatLayoutManager != null
-                && chatLayoutManager.findFirstVisibleItemPosition() == 0
-                && forwardEndReached[0];
-    }
-
     private void refreshLocalUnreadMarkerUnreadCount() {
         final int markerId = localUnreadMarkerMessageId;
         if (markerId <= 0 || !isLocalUnreadMarkerFeatureEnabled()) {
@@ -23254,7 +23248,7 @@ public class ChatActivity extends BaseFragment implements
             if (localUnreadMarkerUnreadCount > 0) {
                 canShowPagedownButton = true;
                 updatePagedownButtonVisibility(false);
-            } else if (isAtNewestChatEnd()) {
+            } else {
                 clearLocalUnreadMarker(true);
             }
         });
