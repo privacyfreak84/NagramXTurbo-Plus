@@ -33574,15 +33574,11 @@ public class ChatActivity extends BaseFragment implements
             updateLocalUnreadMarkerAfterScroll();
         }
         if (localUnreadMarkerMessageId > 0 && isLocalUnreadMarkerFeatureEnabled()) {
-            if (isAtNewestChatEnd()) {
-                clearLocalUnreadMarker(true);
-            } else {
-                int readThroughId = Math.max(localUnreadMarkerMessageId - 1, localUnreadMarkerReadThroughMessageId);
-                int nextUnreadMessageId = readThroughId + 1;
-                MessagesController.getNotificationsSettings(currentAccount).edit()
-                        .putInt(getLocalUnreadMarkerPreferenceKey(), nextUnreadMessageId).apply();
-                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE);
-            }
+            int readThroughId = Math.max(localUnreadMarkerMessageId - 1, localUnreadMarkerReadThroughMessageId);
+            int nextUnreadMessageId = readThroughId + 1;
+            MessagesController.getNotificationsSettings(currentAccount).edit()
+                    .putInt(getLocalUnreadMarkerPreferenceKey(), nextUnreadMessageId).apply();
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE);
             localUnreadMarkerHasUserScrolled = false;
         }
         super.onPause();
