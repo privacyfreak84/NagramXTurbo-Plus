@@ -1147,6 +1147,8 @@ public class ChatActivity extends BaseFragment implements
     private MessageObject unreadMessageObject;
     private int localUnreadMarkerMessageId;
     private MessageObject localUnreadMarkerObject;
+    private int localUnreadMarkerUnreadCount;
+    private boolean localUnreadMarkerHasUserScrolled;
     private MessageObject scrollToMessage;
     public int highlightMessageId = Integer.MAX_VALUE;
     public boolean showNoQuoteAlert;
@@ -7559,6 +7561,7 @@ public class ChatActivity extends BaseFragment implements
                     chatListView.setOverScrollMode(RecyclerView.OVER_SCROLL_ALWAYS);
                     textSelectionHelper.stopScrolling();
                     updateVisibleRows();
+                    updateLocalUnreadMarkerAfterScroll();
                     scrollByTouch = false;
                 } else {
                     if (groupEmojiPackHint != null && groupEmojiPackHint.shown()) {
@@ -7572,6 +7575,9 @@ public class ChatActivity extends BaseFragment implements
                         wasManualScroll = true;
                         scrollingChatListView = true;
                     } else if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                        if (localUnreadMarkerMessageId > 0) {
+                            localUnreadMarkerHasUserScrolled = true;
+                        }
                         if (NekoConfig.hideKeyboardOnChatScroll.Bool()) {
                             if (isKeyboardVisible()) {
                                 AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
@@ -12253,6 +12259,9 @@ public class ChatActivity extends BaseFragment implements
 
     public void onPageDownClicked() {
         wasManualScroll = true;
+        if (localUnreadMarkerMessageId > 0) {
+            localUnreadMarkerHasUserScrolled = true;
+        }
         textSelectionHelper.cancelTextSelectionRunnable();
         final Runnable inCaseLoading = () -> {
             sideControlsButtonsLayout.setButtonLoading(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, true, true);
@@ -18711,17 +18720,11 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void inlineUpdate1() {
-        if (prevSetUnreadCount != newUnreadMessageCount) {
-            prevSetUnreadCount = newUnreadMessageCount;
-            sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, newUnreadMessageCount, openAnimationEnded);
-        }
+        updatePageDownButtonCount(openAnimationEnded);
     }
 
     private void inlineUpdate2() {
-        if (prevSetUnreadCount != newUnreadMessageCount) {
-            prevSetUnreadCount = newUnreadMessageCount;
-            sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN,  newUnreadMessageCount, true);
-        }
+        updatePageDownButtonCount(true);
     }
 
     /** A channel with the News membership button and menu; without News for this user (news_feed app config) it's the plain Join / Mute button. */
@@ -23152,6 +23155,134 @@ public class ChatActivity extends BaseFragment implements
         return NaConfig.INSTANCE.getLocalUnreadMarkerEnabled().Bool() && canUseLocalUnreadMarker();
     }
 
+    private int getPageDownButtonCount() {
+        if (localUnreadMarkerMessageId > 0 && isLocalUnreadMarkerFeatureEnabled()) {
+            return localUnreadMarkerUnreadCount;
+        }
+        return newUnreadMessageCount;
+    }
+
+    private void updatePageDownButtonCount(boolean animated) {
+        if (sideControlsButtonsLayout == null) {
+            return;
+        }
+        int count = getPageDownButtonCount();
+        prevSetUnreadCount = count;
+        sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, count, animated);
+    }
+
+    private int getLoadedLocalUnreadMessageCount() {
+        if (localUnreadMarkerMessageId <= 0) {
+            return 0;
+        }
+        int count = 0;
+        for (MessageObject message : messages) {
+            if (message != null && message.contentType != 2 && message.getId() > localUnreadMarkerMessageId) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private void refreshLocalUnreadMarkerUnreadCount() {
+        final int markerId = localUnreadMarkerMessageId;
+        if (markerId <= 0 || !isLocalUnreadMarkerFeatureEnabled()) {
+            localUnreadMarkerUnreadCount = 0;
+            return;
+        }
+        final long requestedDialogId = dialog_id;
+        final long requestedThreadId = threadMessageId;
+        getMessagesStorage().getMessagesCountAfterId(requestedDialogId, requestedThreadId, markerId, count -> {
+            if (localUnreadMarkerMessageId != markerId || dialog_id != requestedDialogId
+                    || threadMessageId != requestedThreadId || !isLocalUnreadMarkerFeatureEnabled()) {
+                return;
+            }
+            localUnreadMarkerUnreadCount = Math.max(count, getLoadedLocalUnreadMessageCount());
+            updatePageDownButtonCount(openAnimationEnded);
+            if (localUnreadMarkerUnreadCount == 0 && forwardEndReached[0]) {
+                clearLocalUnreadMarker(true);
+            }
+        });
+    }
+
+    private void clearLocalUnreadMarker(boolean updateRows) {
+        removeLocalUnreadMarkerView();
+        MessagesController.getNotificationsSettings(currentAccount).edit()
+                .remove(getLocalUnreadMarkerPreferenceKey()).apply();
+        localUnreadMarkerMessageId = 0;
+        localUnreadMarkerUnreadCount = 0;
+        localUnreadMarkerHasUserScrolled = false;
+        if (updateRows && chatAdapter != null && !chatAdapter.isFiltered) {
+            chatAdapter.updateRowsSafe();
+            chatAdapter.notifyDataSetChanged(false);
+        }
+        if (chatListView != null) {
+            chatListView.invalidate();
+        }
+        updatePageDownButtonCount(true);
+    }
+
+    private void updateLocalUnreadMarkerAfterScroll() {
+        if (!localUnreadMarkerHasUserScrolled || !isLocalUnreadMarkerFeatureEnabled()
+                || localUnreadMarkerMessageId <= 0 || localUnreadMarkerObject == null
+                || chatAdapter == null || chatAdapter.isFiltered || chatLayoutManager == null
+                || chatListView == null) {
+            return;
+        }
+
+        int markerIndex = messages.indexOf(localUnreadMarkerObject);
+        if (markerIndex < 0) {
+            return;
+        }
+        int markerAdapterPosition = chatAdapter.messagesStartRow + markerIndex;
+        int firstVisible = chatLayoutManager.findFirstVisibleItemPosition();
+        int lastVisible = chatLayoutManager.findLastVisibleItemPosition();
+        // Messages are newest-first in the adapter. Once the whole viewport is on the
+        // newer side of the divider, the messages visible there have been read.
+        if (firstVisible == RecyclerView.NO_POSITION || lastVisible == RecyclerView.NO_POSITION
+                || lastVisible >= markerAdapterPosition) {
+            return;
+        }
+
+        int readThroughMessageId = 0;
+        for (int position = firstVisible; position <= lastVisible; position++) {
+            if (position < chatAdapter.messagesStartRow || position >= chatAdapter.messagesEndRow) {
+                continue;
+            }
+            int index = position - chatAdapter.messagesStartRow;
+            if (index < 0 || index >= messages.size()) {
+                continue;
+            }
+            MessageObject message = messages.get(index);
+            if (message != null && message.contentType != 2 && message.getId() > readThroughMessageId) {
+                readThroughMessageId = message.getId();
+            }
+        }
+
+        if (readThroughMessageId <= localUnreadMarkerMessageId) {
+            return;
+        }
+
+        // The normal page-down state uses firstVisible == 0 plus forwardEndReached
+        // to identify the newest end of the chat.
+        if (firstVisible == 0 && forwardEndReached[0]) {
+            clearLocalUnreadMarker(true);
+            return;
+        }
+
+        removeLocalUnreadMarkerView();
+        localUnreadMarkerMessageId = readThroughMessageId;
+        localUnreadMarkerHasUserScrolled = false;
+        MessagesController.getNotificationsSettings(currentAccount).edit()
+                .putInt(getLocalUnreadMarkerPreferenceKey(), localUnreadMarkerMessageId).apply();
+        insertLocalUnreadMarkerView();
+        if (chatAdapter != null && !chatAdapter.isFiltered) {
+            chatAdapter.updateRowsSafe();
+            chatAdapter.notifyDataSetChanged(false);
+        }
+        refreshLocalUnreadMarkerUnreadCount();
+    }
+
     private void removeLocalUnreadMarkerView() {
         if (localUnreadMarkerObject != null) {
             int index = messages.indexOf(localUnreadMarkerObject);
@@ -23196,6 +23327,8 @@ public class ChatActivity extends BaseFragment implements
 
     private void refreshLocalUnreadMarker(boolean restorePosition) {
         removeLocalUnreadMarkerView();
+        localUnreadMarkerUnreadCount = 0;
+        localUnreadMarkerHasUserScrolled = false;
         if (!canUseLocalUnreadMarker()) {
             localUnreadMarkerMessageId = 0;
             return;
@@ -23205,6 +23338,9 @@ public class ChatActivity extends BaseFragment implements
         if (restorePosition && isLocalUnreadMarkerFeatureEnabled()
                 && localUnreadMarkerMessageId > 0 && startLoadFromMessageId == 0) {
             startLoadFromMessageId = localUnreadMarkerMessageId;
+        }
+        if (localUnreadMarkerMessageId > 0 && isLocalUnreadMarkerFeatureEnabled()) {
+            refreshLocalUnreadMarkerUnreadCount();
         }
     }
 
@@ -23222,11 +23358,11 @@ public class ChatActivity extends BaseFragment implements
         int messageId = target.getId();
         removeLocalUnreadMarkerView();
         if (localUnreadMarkerMessageId == messageId) {
-            MessagesController.getNotificationsSettings(currentAccount).edit()
-                    .remove(getLocalUnreadMarkerPreferenceKey()).apply();
-            localUnreadMarkerMessageId = 0;
+            clearLocalUnreadMarker(false);
         } else {
             localUnreadMarkerMessageId = messageId;
+            localUnreadMarkerUnreadCount = 0;
+            localUnreadMarkerHasUserScrolled = false;
             MessagesController.getNotificationsSettings(currentAccount).edit()
                     .putInt(getLocalUnreadMarkerPreferenceKey(), messageId).apply();
             insertLocalUnreadMarkerView();
@@ -23239,6 +23375,7 @@ public class ChatActivity extends BaseFragment implements
         if (chatListView != null) {
             chatListView.invalidate();
         }
+        refreshLocalUnreadMarkerUnreadCount();
         if (BulletinFactory.canShowBulletin(this)) {
             BulletinFactory.of(this).createSimpleBulletin(
                     R.raw.contact_check,
@@ -24181,6 +24318,9 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         checkGroupMessagesOrder();
+        if (localUnreadMarkerMessageId > 0 && isLocalUnreadMarkerFeatureEnabled()) {
+            refreshLocalUnreadMarkerUnreadCount();
+        }
         if (localUnreadMarkerMessageId > 0 && localUnreadMarkerObject == null) {
             AndroidUtilities.runOnUIThread(() -> {
                 if (insertLocalUnreadMarkerView() && chatAdapter != null && !chatAdapter.isFiltered) {
@@ -24331,9 +24471,11 @@ public class ChatActivity extends BaseFragment implements
                             updatePagedownButtonVisibility(true);
                             if (unread_to_load != 0) {
                                 if (sideControlsButtonsLayout != null) {
-                                    if (prevSetUnreadCount != newUnreadMessageCount) {
-                                        sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN,  newUnreadMessageCount = unread_to_load, openAnimationEnded);
-                                        prevSetUnreadCount = newUnreadMessageCount;
+                                    newUnreadMessageCount = unread_to_load;
+                                    int pageDownCount = getPageDownButtonCount();
+                                    if (prevSetUnreadCount != pageDownCount) {
+                                        sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, pageDownCount, openAnimationEnded);
+                                        prevSetUnreadCount = pageDownCount;
                                     }
                                 }
                             }
@@ -25006,9 +25148,10 @@ public class ChatActivity extends BaseFragment implements
                     newUnreadMessageCount = 0;
                 }
                 if (sideControlsButtonsLayout != null) {
-                    if (prevSetUnreadCount != newUnreadMessageCount) {
-                        prevSetUnreadCount = newUnreadMessageCount;
-                        sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN,  newUnreadMessageCount, true);
+                    int pageDownCount = getPageDownButtonCount();
+                    if (prevSetUnreadCount != pageDownCount) {
+                        prevSetUnreadCount = pageDownCount;
+                        sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, pageDownCount, true);
                     }
                 }
             }
@@ -28045,11 +28188,12 @@ public class ChatActivity extends BaseFragment implements
             }
             newUnreadMessageCount = differenceTooLong.dialog.unread_count;
             newMentionsCount = differenceTooLong.dialog.unread_mentions_count;
-            if (prevSetUnreadCount != newUnreadMessageCount) {
+            int pageDownCount = getPageDownButtonCount();
+            if (prevSetUnreadCount != pageDownCount) {
                 if (sideControlsButtonsLayout != null) {
-                    sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN,  newUnreadMessageCount, openAnimationEnded);
+                    sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, pageDownCount, openAnimationEnded);
                 }
-                prevSetUnreadCount = newUnreadMessageCount;
+                prevSetUnreadCount = pageDownCount;
                 updatePagedownButtonVisibility(true);
             }
             if (newMentionsCount != differenceTooLong.dialog.unread_mentions_count) {
@@ -28604,10 +28748,11 @@ public class ChatActivity extends BaseFragment implements
                     updateChat = true;
                 }
             }
-            if (newUnreadMessageCount != 0 && sideControlsButtonsLayout != null) {
-                if (prevSetUnreadCount != newUnreadMessageCount) {
-                    prevSetUnreadCount = newUnreadMessageCount;
-                    sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN,  newUnreadMessageCount, true);
+            if (getPageDownButtonCount() != 0 && sideControlsButtonsLayout != null) {
+                int pageDownCount = getPageDownButtonCount();
+                if (prevSetUnreadCount != pageDownCount) {
+                    prevSetUnreadCount = pageDownCount;
+                    sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, pageDownCount, true);
                 }
             }
             if (newMentionsCount != 0 && sideControlsButtonsLayout != null) {
@@ -29057,10 +29202,11 @@ public class ChatActivity extends BaseFragment implements
                             }
                         }
                     } else {
-                        if (newUnreadMessageCount != 0 && sideControlsButtonsLayout != null) {
-                            if (prevSetUnreadCount != newUnreadMessageCount) {
-                                prevSetUnreadCount = newUnreadMessageCount;
-                                sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, newUnreadMessageCount, true);
+                        if (getPageDownButtonCount() != 0 && sideControlsButtonsLayout != null) {
+                            int pageDownCount = getPageDownButtonCount();
+                            if (prevSetUnreadCount != pageDownCount) {
+                                prevSetUnreadCount = pageDownCount;
+                                sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, pageDownCount, true);
                             }
                         }
                         canShowPagedownButton = !botDraftHeightController.hasAdditionalHeight();
@@ -33072,6 +33218,7 @@ public class ChatActivity extends BaseFragment implements
         if (localUnreadMarkerMessageId > 0 || localUnreadMarkerObject != null) {
             if (isLocalUnreadMarkerFeatureEnabled()) {
                 insertLocalUnreadMarkerView();
+                refreshLocalUnreadMarkerUnreadCount();
             }
             if (chatAdapter != null && !chatAdapter.isFiltered) {
                 chatAdapter.updateRowsSafe();
