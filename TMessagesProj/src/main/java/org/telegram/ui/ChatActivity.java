@@ -23352,7 +23352,7 @@ public class ChatActivity extends BaseFragment implements
             updatePageDownButtonCount(false);
         }
 
-        if (atNewestEnd && localUnreadMarkerCountLoaded && localUnreadMarkerUnreadCount == 0) {
+        if (atNewestEnd) {
             clearLocalUnreadMarker(true);
         }
     }
@@ -33315,11 +33315,14 @@ public class ChatActivity extends BaseFragment implements
             if (isLocalUnreadMarkerFeatureEnabled()) {
                 int savedMarkerId = MessagesController.getNotificationsSettings(currentAccount)
                         .getInt(getLocalUnreadMarkerPreferenceKey(), 0);
-                if (savedMarkerId != localUnreadMarkerMessageId) {
+                boolean markerMoved = savedMarkerId != localUnreadMarkerMessageId;
+                if (markerMoved) {
                     refreshLocalUnreadMarker(false);
                 }
                 insertLocalUnreadMarkerView();
-                refreshLocalUnreadMarkerUnreadCount();
+                if (!markerMoved) {
+                    refreshLocalUnreadMarkerUnreadCount();
+                }
             }
             if (chatAdapter != null && !chatAdapter.isFiltered) {
                 chatAdapter.updateRowsSafe();
@@ -33565,20 +33568,6 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 int readThroughId = Math.max(localUnreadMarkerMessageId - 1, localUnreadMarkerReadThroughMessageId);
                 int nextUnreadMessageId = readThroughId + 1;
-                int nearestUnreadMessageId = Integer.MAX_VALUE;
-                for (MessageObject message : messages) {
-                    if (message != null && message.messageOwner != null
-                            && message.getDialogId() == dialog_id
-                            && message.contentType != 2
-                            && message.getId() > readThroughId
-                            && message.getId() < nearestUnreadMessageId
-                            && !message.isAyuDeleted() && !message.isSponsored()) {
-                        nearestUnreadMessageId = message.getId();
-                    }
-                }
-                if (nearestUnreadMessageId != Integer.MAX_VALUE) {
-                    nextUnreadMessageId = nearestUnreadMessageId;
-                }
                 MessagesController.getNotificationsSettings(currentAccount).edit()
                         .putInt(getLocalUnreadMarkerPreferenceKey(), nextUnreadMessageId).apply();
                 getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE);
