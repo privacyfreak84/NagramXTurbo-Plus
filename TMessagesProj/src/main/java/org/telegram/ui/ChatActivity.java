@@ -23199,9 +23199,6 @@ public class ChatActivity extends BaseFragment implements
             }
             localUnreadMarkerUnreadCount = Math.max(count, getLoadedLocalUnreadMessageCount());
             updatePageDownButtonCount(openAnimationEnded);
-            if (localUnreadMarkerUnreadCount == 0 && forwardEndReached[0]) {
-                clearLocalUnreadMarker(true);
-            }
         });
     }
 
@@ -23237,25 +23234,55 @@ public class ChatActivity extends BaseFragment implements
         int markerAdapterPosition = chatAdapter.messagesStartRow + markerIndex;
         int firstVisible = chatLayoutManager.findFirstVisibleItemPosition();
         int lastVisible = chatLayoutManager.findLastVisibleItemPosition();
-        // Messages are newest-first in the adapter. Once the whole viewport is on the
-        // newer side of the divider, the messages visible there have been read.
-        if (firstVisible == RecyclerView.NO_POSITION || lastVisible == RecyclerView.NO_POSITION
-                || lastVisible >= markerAdapterPosition) {
+        if (firstVisible == RecyclerView.NO_POSITION || lastVisible == RecyclerView.NO_POSITION) {
+            return;
+        }
+
+        // The normal page-down state uses firstVisible == 0 plus forwardEndReached
+        // to identify the newest end of the chat. At that point, everything after
+        // this local marker has been reached and read.
+        if (firstVisible == 0 && forwardEndReached[0]) {
+            clearLocalUnreadMarker(true);
+            return;
+        }
+
+        // Messages are newest-first in the adapter. Only advance after the whole
+        // viewport has moved to the newer side of the divider.
+        if (lastVisible >= markerAdapterPosition) {
             return;
         }
 
         int readThroughMessageId = 0;
-        for (int position = firstVisible; position <= lastVisible; position++) {
-            if (position < chatAdapter.messagesStartRow || position >= chatAdapter.messagesEndRow) {
-                continue;
-            }
-            int index = position - chatAdapter.messagesStartRow;
-            if (index < 0 || index >= messages.size()) {
-                continue;
-            }
-            MessageObject message = messages.get(index);
-            if (message != null && message.contentType != 2 && message.getId() > readThroughMessageId) {
-                readThroughMessageId = message.getId();
+        int clipTopFinal = (int) (chatListViewPaddingTop - chatListViewPaddingVisibleOffset);
+        int clipBottomFinal = chatListView.getMeasuredHeight() - blurredViewBottomOffset;
+        boolean channelVisibilityRule = currentChat != null && ChatObject.isChannelAndNotMegaGroup(currentChat);
+        if (!BaseFragment.hasSheets(this)) {
+            for (int position = firstVisible; position <= lastVisible; position++) {
+                if (position < chatAdapter.messagesStartRow || position >= chatAdapter.messagesEndRow) {
+                    continue;
+                }
+                View view = chatLayoutManager.findViewByPosition(position);
+                int index = position - chatAdapter.messagesStartRow;
+                if (view == null || index < 0 || index >= messages.size()) {
+                    continue;
+                }
+                int top = (int) view.getY();
+                int bottom = top + view.getMeasuredHeight();
+                if (bottom <= clipTopFinal || top > clipBottomFinal) {
+                    continue;
+                }
+                MessageObject message = messages.get(index);
+                if (message == null || message.contentType == 2 || message.getId() <= 0) {
+                    continue;
+                }
+                float visibleHeightFactor = view instanceof ChatMessageCell
+                        && ((ChatMessageCell) view).getCurrentPosition() != null ? 1f : 0.8f;
+                boolean visibleToBeRead = !channelVisibilityRule
+                        || view.getMeasuredHeight() > 0
+                        && top + view.getMeasuredHeight() * visibleHeightFactor < clipBottomFinal;
+                if (visibleToBeRead) {
+                    readThroughMessageId = Math.max(readThroughMessageId, message.getId());
+                }
             }
         }
 
@@ -23263,16 +23290,8 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
 
-        // The normal page-down state uses firstVisible == 0 plus forwardEndReached
-        // to identify the newest end of the chat.
-        if (firstVisible == 0 && forwardEndReached[0]) {
-            clearLocalUnreadMarker(true);
-            return;
-        }
-
         removeLocalUnreadMarkerView();
         localUnreadMarkerMessageId = readThroughMessageId;
-        localUnreadMarkerHasUserScrolled = false;
         MessagesController.getNotificationsSettings(currentAccount).edit()
                 .putInt(getLocalUnreadMarkerPreferenceKey(), localUnreadMarkerMessageId).apply();
         insertLocalUnreadMarkerView();
@@ -28760,6 +28779,9 @@ public class ChatActivity extends BaseFragment implements
                 showMentionDownButton(true, true);
             }
 
+            if (localUnreadMarkerMessageId > 0 && isLocalUnreadMarkerFeatureEnabled()) {
+                refreshLocalUnreadMarkerUnreadCount();
+            }
             updateVisibleRows();
         } else {
             boolean wasAtBottom = false;
