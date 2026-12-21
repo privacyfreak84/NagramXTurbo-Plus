@@ -1148,7 +1148,9 @@ public class ChatActivity extends BaseFragment implements
     private int localUnreadMarkerMessageId;
     private MessageObject localUnreadMarkerObject;
     private int localUnreadMarkerUnreadCount;
+    private int localUnreadMarkerReadThroughMessageId;
     private boolean localUnreadMarkerHasUserScrolled;
+    private final Runnable localUnreadMarkerProgressRunnable = this::updateLocalUnreadMarkerAfterScroll;
     private MessageObject scrollToMessage;
     public int highlightMessageId = Integer.MAX_VALUE;
     public boolean showNoQuoteAlert;
@@ -7536,6 +7538,14 @@ public class ChatActivity extends BaseFragment implements
         chatListView.setOnItemClickListener(onItemClickListener);
         chatListView.setOnScrollListener(new RecyclerView.OnScrollListener() {
 
+            @Override
+            public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                if (dy != 0 && localUnreadMarkerHasUserScrolled) {
+                    AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
+                    AndroidUtilities.runOnUIThread(localUnreadMarkerProgressRunnable, 100);
+                }
+            }
+
             private float totalDy = 0;
             private boolean scrollUp;
             private final int scrollValue = AndroidUtilities.dp(100);
@@ -7561,6 +7571,7 @@ public class ChatActivity extends BaseFragment implements
                     chatListView.setOverScrollMode(RecyclerView.OVER_SCROLL_ALWAYS);
                     textSelectionHelper.stopScrolling();
                     updateVisibleRows();
+                    AndroidUtilities.cancelRunOnUIThread(localUnreadMarkerProgressRunnable);
                     updateLocalUnreadMarkerAfterScroll();
                     scrollByTouch = false;
                 } else {
@@ -23171,7 +23182,7 @@ public class ChatActivity extends BaseFragment implements
         sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, count, animated);
     }
 
-    private int getLoadedLocalUnreadMessageCount() {
+    private int getLoadedLocalUnreadMessageCount(int afterMessageId) {
         if (localUnreadMarkerMessageId <= 0) {
             return 0;
         }
@@ -23180,7 +23191,7 @@ public class ChatActivity extends BaseFragment implements
             if (message != null && message.messageOwner != null
                     && message.getDialogId() == dialog_id
                     && message.contentType != 2
-                    && message.getId() > localUnreadMarkerMessageId
+                    && message.getId() > afterMessageId
                     && !message.isAyuDeleted() && !message.isSponsored()) {
                 count++;
             }
@@ -23194,14 +23205,18 @@ public class ChatActivity extends BaseFragment implements
             localUnreadMarkerUnreadCount = 0;
             return;
         }
+        final int readThroughId = Math.max(markerId, localUnreadMarkerReadThroughMessageId);
         final long requestedDialogId = dialog_id;
         final long requestedThreadId = threadMessageId;
-        getMessagesStorage().getMessagesCountAfterId(requestedDialogId, requestedThreadId, markerId, count -> {
-            if (localUnreadMarkerMessageId != markerId || dialog_id != requestedDialogId
-                    || threadMessageId != requestedThreadId || !isLocalUnreadMarkerFeatureEnabled()) {
+        getMessagesStorage().getMessagesCountAfterId(requestedDialogId, requestedThreadId, readThroughId, count -> {
+            if (localUnreadMarkerMessageId != markerId
+                    || localUnreadMarkerReadThroughMessageId != readThroughId
+                    || dialog_id != requestedDialogId
+                    || threadMessageId != requestedThreadId
+                    || !isLocalUnreadMarkerFeatureEnabled()) {
                 return;
             }
-            localUnreadMarkerUnreadCount = Math.max(count, getLoadedLocalUnreadMessageCount());
+            localUnreadMarkerUnreadCount = Math.max(count, getLoadedLocalUnreadMessageCount(readThroughId));
             updatePageDownButtonCount(openAnimationEnded);
             if (localUnreadMarkerUnreadCount > 0) {
                 canShowPagedownButton = true;
@@ -23216,6 +23231,7 @@ public class ChatActivity extends BaseFragment implements
                 .remove(getLocalUnreadMarkerPreferenceKey()).apply();
         localUnreadMarkerMessageId = 0;
         localUnreadMarkerUnreadCount = 0;
+        localUnreadMarkerReadThroughMessageId = 0;
         localUnreadMarkerHasUserScrolled = false;
         if (updateRows && chatAdapter != null && !chatAdapter.isFiltered) {
             chatAdapter.updateRowsSafe();
@@ -23241,32 +23257,31 @@ public class ChatActivity extends BaseFragment implements
         if (markerIndex < 0) {
             return;
         }
-        int markerAdapterPosition = chatAdapter.messagesStartRow + markerIndex;
         int firstVisible = chatLayoutManager.findFirstVisibleItemPosition();
         int lastVisible = chatLayoutManager.findLastVisibleItemPosition();
         if (firstVisible == RecyclerView.NO_POSITION || lastVisible == RecyclerView.NO_POSITION) {
             return;
         }
 
-        // The normal page-down state uses firstVisible == 0 plus forwardEndReached
-        // to identify the newest end of the chat. At that point, everything after
-        // this local marker has been reached and read.
+        int currentReadThroughId = Math.max(localUnreadMarkerMessageId, localUnreadMarkerReadThroughMessageId);
+        int readThroughMessageId = currentReadThroughId;
+
+        // Reaching the newest end reads everything newer than the local marker, but
+        // the saved divider itself remains anchored where the user originally put it.
         if (firstVisible == 0 && forwardEndReached[0]) {
-            clearLocalUnreadMarker(true);
-            return;
-        }
-
-        // Messages are newest-first in the adapter. Only advance after the whole
-        // viewport has moved to the newer side of the divider.
-        if (lastVisible >= markerAdapterPosition) {
-            return;
-        }
-
-        int readThroughMessageId = 0;
-        int clipTopFinal = (int) (chatListViewPaddingTop - chatListViewPaddingVisibleOffset);
-        int clipBottomFinal = chatListView.getMeasuredHeight() - blurredViewBottomOffset;
-        boolean channelVisibilityRule = currentChat != null && ChatObject.isChannelAndNotMegaGroup(currentChat);
-        if (!BaseFragment.hasSheets(this)) {
+            for (MessageObject message : messages) {
+                if (message != null && message.messageOwner != null
+                        && message.getDialogId() == dialog_id
+                        && message.contentType != 2
+                        && message.getId() > localUnreadMarkerMessageId
+                        && !message.isAyuDeleted() && !message.isSponsored()) {
+                    readThroughMessageId = Math.max(readThroughMessageId, message.getId());
+                }
+            }
+        } else {
+            int clipTopFinal = (int) (chatListViewPaddingTop - chatListViewPaddingVisibleOffset);
+            int clipBottomFinal = chatListView.getMeasuredHeight() - blurredViewBottomOffset;
+            boolean channelVisibilityRule = currentChat != null && ChatObject.isChannelAndNotMegaGroup(currentChat);
             for (int position = firstVisible; position <= lastVisible; position++) {
                 if (position < chatAdapter.messagesStartRow || position >= chatAdapter.messagesEndRow) {
                     continue;
@@ -23299,19 +23314,13 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (readThroughMessageId <= localUnreadMarkerMessageId) {
+        if (readThroughMessageId <= currentReadThroughId) {
             return;
         }
 
-        removeLocalUnreadMarkerView();
-        localUnreadMarkerMessageId = readThroughMessageId;
-        MessagesController.getNotificationsSettings(currentAccount).edit()
-                .putInt(getLocalUnreadMarkerPreferenceKey(), localUnreadMarkerMessageId).apply();
-        insertLocalUnreadMarkerView();
-        if (chatAdapter != null && !chatAdapter.isFiltered) {
-            chatAdapter.updateRowsSafe();
-            chatAdapter.notifyDataSetChanged(false);
-        }
+        // This position is intentionally session-only. Do not move or rewrite the
+        // persisted marker: leaving and reopening the chat restores the original point.
+        localUnreadMarkerReadThroughMessageId = readThroughMessageId;
         refreshLocalUnreadMarkerUnreadCount();
     }
 
@@ -23367,6 +23376,7 @@ public class ChatActivity extends BaseFragment implements
         }
         localUnreadMarkerMessageId = MessagesController.getNotificationsSettings(currentAccount)
                 .getInt(getLocalUnreadMarkerPreferenceKey(), 0);
+        localUnreadMarkerReadThroughMessageId = localUnreadMarkerMessageId;
         if (restorePosition && isLocalUnreadMarkerFeatureEnabled()
                 && localUnreadMarkerMessageId > 0 && startLoadFromMessageId == 0) {
             startLoadFromMessageId = localUnreadMarkerMessageId;
@@ -23394,6 +23404,7 @@ public class ChatActivity extends BaseFragment implements
         } else {
             localUnreadMarkerMessageId = messageId;
             localUnreadMarkerUnreadCount = 0;
+            localUnreadMarkerReadThroughMessageId = messageId;
             localUnreadMarkerHasUserScrolled = false;
             MessagesController.getNotificationsSettings(currentAccount).edit()
                     .putInt(getLocalUnreadMarkerPreferenceKey(), messageId).apply();
@@ -33493,9 +33504,6 @@ public class ChatActivity extends BaseFragment implements
     public void onPause() {
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
-        if (localUnreadMarkerHasUserScrolled) {
-            updateLocalUnreadMarkerAfterScroll();
-        }
         super.onPause();
         scrolling = false;
         if (scrimPopupWindow != null) {
