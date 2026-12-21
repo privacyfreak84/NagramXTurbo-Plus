@@ -961,10 +961,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             return localUnreadMarkerCount;
         }
 
+        int previousCount = localUnreadCountDialogId == dialog.id && localUnreadMarkerId == markerId
+                ? localUnreadMarkerCount : 0;
         localUnreadCountDialogId = dialog.id;
         localUnreadMarkerId = markerId;
         localUnreadMarkerTopMessageId = topMessageId;
-        localUnreadMarkerCount = 0;
+        localUnreadMarkerCount = previousCount;
         MessagesStorage.getInstance(currentAccount).getMessagesCountAfterId(dialog.id, 0, markerId, count -> {
             if (!isDialogCell || currentDialogId != dialog.id
                     || localUnreadCountDialogId != dialog.id
