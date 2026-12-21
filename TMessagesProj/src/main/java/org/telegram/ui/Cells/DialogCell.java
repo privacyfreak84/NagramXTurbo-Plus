@@ -477,8 +477,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private long localUnreadCountDialogId;
     private int localUnreadMarkerId;
     private int localUnreadMarkerCount;
-    private boolean localUnreadMarkerCountLoaded;
-    private boolean localUnreadMarkerCountLoading;
     private int lastSendState;
     private boolean dialogMuted;
     private boolean topicMuted;
@@ -940,8 +938,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 localUnreadCountDialogId = dialog.id;
                 localUnreadMarkerId = 0;
                 localUnreadMarkerCount = 0;
-                localUnreadMarkerCountLoaded = true;
-                localUnreadMarkerCountLoading = false;
             }
             return 0;
         }
@@ -952,8 +948,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             localUnreadCountDialogId = dialog.id;
             localUnreadMarkerId = 0;
             localUnreadMarkerCount = 0;
-            localUnreadMarkerCountLoaded = true;
-            localUnreadMarkerCountLoading = false;
             return 0;
         }
 
@@ -964,8 +958,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         localUnreadCountDialogId = dialog.id;
         localUnreadMarkerId = markerId;
         localUnreadMarkerCount = 0;
-        localUnreadMarkerCountLoaded = false;
-        localUnreadMarkerCountLoading = true;
         MessagesStorage.getInstance(currentAccount).getMessagesCountAfterId(dialog.id, 0, markerId, count -> {
             if (!isDialogCell || currentDialogId != dialog.id
                     || localUnreadCountDialogId != dialog.id
@@ -973,8 +965,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 return;
             }
             localUnreadMarkerCount = Math.max(0, count);
-            localUnreadMarkerCountLoaded = true;
-            localUnreadMarkerCountLoading = false;
             update(0, false);
         });
         return 0;
@@ -3694,12 +3684,16 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     }
                 }
                 if (!continueUpdate) {
-                    if (message != null && lastUnreadState != message.isUnread()) {
-                        lastUnreadState = message.isUnread();
+                    TLRPC.Dialog localUnreadDialog = isDialogCell
+                            ? MessagesController.getInstance(currentAccount).dialogs_dict.get(currentDialogId) : null;
+                    int localUnreadCount = isDialogCell ? getLocalUnreadMarkerCount(localUnreadDialog) : 0;
+                    boolean newLastUnreadState = message != null && message.isUnread() || localUnreadCount > 0;
+                    if (lastUnreadState != newLastUnreadState) {
+                        lastUnreadState = newLastUnreadState;
                         continueUpdate = true;
                     }
                     if (isDialogCell) {
-                        TLRPC.Dialog dialog = MessagesController.getInstance(currentAccount).dialogs_dict.get(currentDialogId);
+                        TLRPC.Dialog dialog = localUnreadDialog;
                         int newCount;
                         int newMentionCount;
                         int newReactionCout = 0;
@@ -3735,9 +3729,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         if (ChatObject.isMonoForum(localChat)) {
                             newMentionCount = 0;
                         }
-                        int localUnreadCount = getLocalUnreadMarkerCount(dialog);
                         newCount = Math.max(newCount, localUnreadCount);
-                        lastUnreadState = message != null && message.isUnread() || localUnreadCount > 0;
                         if (dialog != null && (unreadCount != newCount || markUnread != dialog.unread_mark || mentionCount != newMentionCount || reactionMentionCount != newReactionCout)) {
                             unreadCount = newCount;
                             mentionCount = newMentionCount;
