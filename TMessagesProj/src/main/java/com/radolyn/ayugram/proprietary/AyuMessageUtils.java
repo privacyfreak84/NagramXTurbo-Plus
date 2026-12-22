@@ -758,14 +758,16 @@ public abstract class AyuMessageUtils {
                 && NaConfig.INSTANCE.getMessageSavingSaveMedia().Bool()
                 && prefs.getMessage().media != null
                 && AyuSaveExclusions.isSavingAllowedFor(prefs.getAccountId(), prefs.getDialogId(), prefs.getFromUserId())
-                && mediaCategoryEnabled(prefs.getAccountId(), prefs.getDialogId());
+                && mediaCategoryEnabled(prefs.getAccountId(), prefs.getDialogId())
+                && AyuSavePreferences.isBotMessageSavingAllowedFor(prefs.getAccountId(), prefs.getDialogId(), prefs.getFromUserId());
     }
 
     public static boolean shouldSaveMedia(int accountId, long dialogId) {
         return NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()
                 && NaConfig.INSTANCE.getMessageSavingSaveMedia().Bool()
                 && AyuSaveExclusions.isSavingAllowedFor(accountId, dialogId, 0)
-                && mediaCategoryEnabled(accountId, dialogId);
+                && mediaCategoryEnabled(accountId, dialogId)
+                && AyuSavePreferences.isDialogBotMessageSavingAllowedFor(accountId, dialogId);
     }
 
     public static boolean shouldDownloadMediaEagerly(int accountId, long dialogId) {
