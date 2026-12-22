@@ -739,9 +739,37 @@ public class ActionBarPopupWindow extends PopupWindow {
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            measureBottomPinnedView(heightMeasureSpec);
             if (swipeBackLayout != null) {
                 swipeBackLayout.invalidateTransforms(!startAnimationPending);
             }
+        }
+
+        private void measureBottomPinnedView(int heightMeasureSpec) {
+            if (bottomPinnedView == null) {
+                return;
+            }
+            final LayoutParams lp = (LayoutParams) bottomPinnedView.getLayoutParams();
+            if (lp.width != LayoutParams.MATCH_PARENT) {
+                return;
+            }
+            final int horizontalPadding = getPaddingLeft() + getPaddingRight() + lp.leftMargin + lp.rightMargin;
+            int popupWidth = getMeasuredWidth();
+            if (swipeBackLayout != null && swipeBackLayout.getChildCount() > 0) {
+                final View backgroundPage = swipeBackLayout.getChildAt(0);
+                if (backgroundPage.getMeasuredWidth() > 0) {
+                    popupWidth = Math.min(popupWidth, backgroundPage.getMeasuredWidth() + getPaddingLeft() + getPaddingRight());
+                }
+            }
+            final int width = Math.max(0, popupWidth - horizontalPadding);
+            if (bottomPinnedView.getMeasuredWidth() == width) {
+                return;
+            }
+            final int verticalPadding = getPaddingTop() + getPaddingBottom() + lp.topMargin + lp.bottomMargin;
+            final int childHeightSpec = lp.height == LayoutParams.MATCH_PARENT
+                    ? View.MeasureSpec.makeMeasureSpec(Math.max(0, getMeasuredHeight() - verticalPadding), View.MeasureSpec.EXACTLY)
+                    : getChildMeasureSpec(heightMeasureSpec, verticalPadding, lp.height);
+            bottomPinnedView.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), childHeightSpec);
         }
 
         public void setParentWindow(ActionBarPopupWindow popupWindow) {
