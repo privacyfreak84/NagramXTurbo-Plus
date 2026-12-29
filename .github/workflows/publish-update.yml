@@ -22,8 +22,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    name: Resolve build number
+    runs-on: ubuntu-latest
+    outputs:
+      build_number: ${{ steps.resolve.outputs.build_number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve build number
+        id: resolve
+        env:
+          CONFIGURED: ${{ vars.TURBO_BUILD_NUMBER }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${CONFIGURED:-}" =~ ^[0-9]+$ ]]; then
+            echo "::error::TURBO_BUILD_NUMBER must be set to a non-negative integer Actions variable."
+            exit 1
+          fi
+          NUMBER=$((10#$CONFIGURED))
+          # The variable can be stale when the bump step fails. Never go below the
+          # last release tag, and never reuse its number for different source.
+          LATEST="$(git tag -l 'v*-T*' | sed -nE 's/^v.*-T([0-9]+)$/\1 &/p' | sort -n | tail -n1)"
+          if [[ -n "$LATEST" ]]; then
+            RELEASED=$((10#${LATEST%% *}))
+            TAG="${LATEST#* }"
+            if (( NUMBER <= RELEASED )); then
+              NUMBER=$RELEASED
+              if ! git diff --quiet "refs/tags/$TAG" "$GITHUB_SHA" -- . ':(exclude).github/workflows/publish-update.yml' ':(exclude).github/workflows/staging.yml'; then
+                NUMBER=$((RELEASED + 1))
+              fi
+            fi
+          fi
+          echo "Build number: $NUMBER (variable: $CONFIGURED, latest release: ${LATEST:-none})"
+          echo "build_number=$NUMBER" >> "$GITHUB_OUTPUT"
+
   build:
     name: Gradle Build
+    needs: version
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -107,7 +145,7 @@ jobs:
         id: build_step
         env:
           COMMIT_ID: ${{ github.sha }}
-          TURBO_BUILD_NUMBER: ${{ vars.TURBO_BUILD_NUMBER }}
+          TURBO_BUILD_NUMBER: ${{ needs.version.outputs.build_number }}
           SIGNING_KEYSTORE_PASS: ${{ secrets.SIGNING_KEYSTORE_PASS }}
           SIGNING_ALIAS: ${{ secrets.SIGNING_ALIAS }}
           SIGNING_KEY_PASS: ${{ secrets.SIGNING_KEY_PASS }}
@@ -159,7 +197,7 @@ jobs:
   publish:
     name: Publish manifest
     runs-on: ubuntu-latest
-    needs: build
+    needs: [version, build]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -336,7 +374,7 @@ jobs:
       - name: Bump build number
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
-          CURRENT: ${{ vars.TURBO_BUILD_NUMBER }}
+          CURRENT: ${{ needs.version.outputs.build_number }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
